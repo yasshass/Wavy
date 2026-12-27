@@ -1,0 +1,128 @@
+// Each scale: [left (Arabic), right (Arabic), left (Latin), right (Latin)].
+// Latin spelling: 3=ع 5=خ 7=ح 8=غ 9=ق ch=ش
+const RAW = [
+  ['رخيص', 'غالي', 'r5is', '8ali'],
+  ['بارد', 'سخون', 'bered', 's5oun'],
+  ['ساهل', 'صعيب', 'sehel', 's3ib'],
+  ['خايب', 'باهي', '5ayeb', 'behi'],
+  ['صغير', 'كبير', 's8ir', 'kbir'],
+  ['قديم', 'جديد', '9dim', 'jdid'],
+  ['خفيف', 'رزين', '5fif', 'rzin'],
+  ['رطب', 'كاسح', 'rteb', 'kese7'],
+  ['شايح', 'فازق', 'chaye7', 'feze9'],
+  ['موسّخ', 'يلمع', 'mwassa5', 'yelma3'],
+  ['عادي', 'غريب', '3adi', '8rib'],
+  ['طبيعي', 'مصنوع', 'tabi3i', 'masnou3'],
+  ['مخبّي', 'باين', 'm5abbi', 'bayen'],
+
+  // الماكلة
+  ['ماكلة ماسطة', 'ماكلة بنينة', 'mekla masta', 'mekla bnina'],
+  ['ما يحرقش', 'يحرق الفم', 'ma ya7re9ch', 'ya7re9 el fomm'],
+  ['حلو برشا', 'مالح برشا', '7lou barcha', 'male7 barcha'],
+  ['فطور الصباح', 'عشاء', 'ftour essbe7', '3cha'],
+  ['ماكلة كل يوم', 'ماكلة عرس', 'mekla kol youm', 'mekla 3ers'],
+  ['ماكلة الدار', 'ماكلة الشارع', 'meklet eddar', 'meklet ecchera3'],
+  ['حدّ ما يحبها', 'يحبّوها الناس الكل', '7add ma y7ebbha', 'y7ebbouha ennes elkoll'],
+  ['ما يشبّعش', 'يشبّع', 'ma ychabba3ch', 'ychabba3'],
+  ['مشروب ماسط', 'مشروب يهبّل', 'machroub maset', 'machroub yhabbel'],
+  ['حلو عادي', 'حلو متاع العيد', '7lou 3adi', '7lou mta3 el 3id'],
+  ['ناكلوه باليد', 'ناكلوه بالفرشيطة', 'neklouh bel yedd', 'neklouh bel farchita'],
+  ['باهي للصحة', 'يضرّ الصحة', 'behi lessa77a', 'ydhorr essa77a'],
+
+  // البلايص والسفر
+  ['بلاصة هادية', 'بلاصة فيها الحس', 'blasa hedya', 'blasa fiha el 7ess'],
+  ['بلاصة تمشيلها مرّة', 'بلاصة تسكن فيها', 'blasa temchilha marra', 'blasa toskon fiha'],
+  ['بحر موسّخ', 'بحر يهبّل', 'b7ar mwassa5', 'b7ar yhabbel'],
+  ['مدينة راقدة', 'مدينة ما ترقدش', 'mdina ra9da', 'mdina ma tor9odch'],
+  ['قريب من هنا', 'في آخر الدنيا', '9rib men houni', 'fi e5er eddonya'],
+  ['سفرة تعب', 'سفرة كيف', 'safra ta3b', 'safra kif'],
+  ['ما فمّاش منّو', 'تلقاه في كل بلاصة', 'ma famech mennou', 'tal9ah fi kol blasa'],
+  ['تلقاه عند العطّار', 'تلقاه كان في المول', 'tal9ah 3and el 3attar', 'tal9ah ken fel mall'],
+  ['يعجب التوانسة', 'يعجب السوّاح', 'ya3jeb ettouensa', 'ya3jeb essouwe7'],
+  ['تونسي قحّ', 'متاع برّا', 'tounsi 9o77', 'mta3 barra'],
+
+  // الناس والأجيال
+  ['متاع الصغار', 'متاع الكبار', 'mta3 es8ar', 'mta3 lekbar'],
+  ['متاع جدّي', 'متاع جيل اليوم', 'mta3 jeddi', 'mta3 jil lyoum'],
+  ['ماما ترضى', 'ماما تقتلني', 'mama tardha', 'mama to9tolni'],
+  ['تقولها لبوك', 'تقولها كان لصاحبك', 't9oulha l bouk', 't9oulha ken l sa7bek'],
+  ['جار تحبّو', 'جار تهرب منّو', 'jar t7ebbou', 'jar tohreb mennou'],
+  ['مشهور في حومتو', 'مشهور في العالم', 'machhour fi 7oumtou', 'machhour fel 3alem'],
+  ['شخصية شرّيرة', 'شخصية طيّبة', 'cha5seya cherrira', 'cha5seya tayba'],
+  ['يهيّج الصغار', 'يسكّت الصغار', 'yhayyej es8ar', 'ysakket es8ar'],
+  ['تعملها وحدك', 'تعملها مع الجماعة', 'ta3melha wa7dek', 'ta3melha m3a ejjme3a'],
+  ['نعملوها قدّام الناس', 'نعملوها في السرّ', 'na3mlouha 9oddem ennes', 'na3mlouha fesserr'],
+
+  // الإحساس
+  ['ما يضحّكش', 'يقتل بالضحك', 'ma ydha77akch', 'yo9tel bedhe7k'],
+  ['ما يخوّفش', 'يخوّف برشا', 'ma y5awwefch', 'y5awwef barcha'],
+  ['يحشّم', 'يشرّف', 'y7acchem', 'ycharref'],
+  ['حاجة تفدّد', 'حاجة تفرهد', '7aja tfadded', '7aja tfarhed'],
+  ['حاجة تغشّش', 'حاجة تفرّح', '7aja t8acchech', '7aja tfarre7'],
+  ['يعمل ستراس', 'يريّح الراس', 'ya3mel stress', 'yrayya7 erras'],
+  ['كلمة تجرح', 'كلمة باهية', 'kelma tejra7', 'kelma behya'],
+  ['هدية خايبة', 'هدية تعمل الكيف', 'hdeya 5ayba', 'hdeya ta3mel el kif'],
+  ['نهار عادي', 'نهار ما يتنساش', 'nhar 3adi', 'nhar ma yetnsech'],
+  ['ريحة خايبة', 'ريحة تهبّل', 'ri7a 5ayba', 'ri7a thabbel'],
+  ['حسّ يقلّق', 'حسّ يريّح', '7ess y9alle9', '7ess yrayya7'],
+
+  // الخدمة والفلوس
+  ['خدمة ساهلة', 'خدمة تكسّر الظهر', '5edma sehla', '5edma tkassar edhhar'],
+  ['خدمة ما تصوّرش', 'خدمة تصوّر برشا', '5edma ma tsawwarch', '5edma tsawwar barcha'],
+  ['يسوى دورو', 'يسوى مليون', 'yeswa dourou', 'yeswa melyoun'],
+  ['يضيّع الفلوس', 'يربّح الفلوس', 'ydhayya3 el flous', 'yrabba7 el flous'],
+  ['يتشرى كل يوم', 'يتشرى مرّة في العمر', 'yetchra kol youm', 'yetchra marra fel 3mor'],
+  ['يحتاج زهر', 'يحتاج مخّ', 'ye7tej zhar', 'ye7tej mo55'],
+  ['يتعّب البدن', 'يتعّب المخّ', 'yta33eb el bden', 'yta33eb el mo55'],
+  ['تتعلّمها في نهار', 'تتعلّمها في عمر', 'tet3allemha fi nhar', 'tet3allemha fi 3mor'],
+  ['تعملها وانت راقد', 'تحتاج تركيز', 'ta3melha w enti ra9ed', 'te7tej tarkiz'],
+  ['مادّة ساهلة في الليسي', 'مادّة تعقّد', 'madda sehla fel lycée', 'madda t3a99ed'],
+
+  // الفن والتلفزة
+  ['غناية حزينة', 'غناية تشطّح', '8neya 7zina', '8neya tchatta7'],
+  ['غناية ترقّد', 'غناية تشعّل العرس', '8neya tra99ed', '8neya tcha33el el 3ers'],
+  ['فنّان ما يسمع بيه حدّ', 'فنّان يسمعوه الناس الكل', 'fannen ma yesma3 bih 7add', 'fannen yesm3ouh ennes elkoll'],
+  ['فيلم يبكّي', 'فيلم يضحّك', 'film ybakki', 'film ydha77ak'],
+  ['مسلسل رمضان خايب', 'مسلسل رمضان يهبّل', 'mosalsel romdhan 5ayeb', 'mosalsel romdhan yhabbel'],
+  ['كلمة تسمعها في الكار', 'كلمة تسمعها في التلفزة', 'kelma tesma3ha fel kar', 'kelma tesma3ha fettalfza'],
+  ['موضة قديمة', 'موضة جديدة', 'mouda 9dima', 'mouda jdida'],
+
+  // اللبسة والدار
+  ['لبسة للدار', 'لبسة للعرس', 'lebsa leddar', 'lebsa lel 3ers'],
+  ['ما يلبسو حدّ', 'يلبسوه الناس الكل', 'ma yelbsou 7add', 'yelbsouh ennes elkoll'],
+  ['ما يشدّش بلاصة', 'يعبّي الدار', 'ma ychedch blasa', 'y3abbi eddar'],
+  ['تتكسّر فيسع', 'تعيش العمر الكل', 'tetkasser fisa3', 't3ich el 3mor elkoll'],
+  ['يوفى فيسع', 'ما يوفاش', 'youfa fisa3', 'ma youfech'],
+  ['ظلام', 'ضوّ', 'dhlem', 'dhaww'],
+
+  // الحيوانات والرياضة
+  ['حيوان ضعيف', 'حيوان قوي', '7ayawen dh3if', '7ayawen 9wi'],
+  ['حيوان تربّيه في الدار', 'حيوان تهرب منّو', '7ayawen trabbih feddar', '7ayawen tohreb mennou'],
+  ['يمشي بالشوية', 'يطير طيران', 'yemchi bechwaya', 'ytir tayaran'],
+  ['رياضة تفدّد', 'رياضة تحمّس', 'riyadha tfadded', 'riyadha t7ammes'],
+  ['لاعب عادي', 'لاعب أسطورة', 'la33ab 3adi', 'la33ab ostoura'],
+
+  // الحياة
+  ['متاع شتاء', 'متاع صيف', 'mta3 chté', 'mta3 sif'],
+  ['متاع الصباح', 'متاع الليل', 'mta3 essbe7', 'mta3 ellil'],
+  ['ما يلزمش', 'لازم برشا', 'ma yelzemch', 'lezem barcha'],
+  ['مش مهمّ', 'مهمّ برشا', 'mouch mohemm', 'mohemm barcha'],
+  ['تضييع وقت', 'يستاهل الوقت', 'tadhyi3 wa9t', 'yestehel el wa9t'],
+  ['ما يضرّش', 'خطير برشا', 'ma ydhorrech', '5atir barcha'],
+  ['كذبة صغيرة', 'كذبة كبيرة', 'kedhba s8ira', 'kedhba kbira'],
+  ['غلطة صغيرة', 'غلطة ما تتغفرش', '8alta s8ira', '8alta ma tet8farch'],
+  ['سرّ صغير', 'سرّ كبير', 'serr s8ir', 'serr kbir'],
+  ['مشكلة صغيرة', 'كارثة', 'mochkla s8ira', 'karitha'],
+  ['مناسبة صغيرة', 'مناسبة كبيرة', 'mounesba s8ira', 'mounesba kbira'],
+  ['نصيحة ما تنفعش', 'نصيحة بالذهب', 'nsi7a ma tenfa3ch', 'nsi7a bedhheb'],
+  ['عذر ما يتصدّقش', 'عذر يمشي', '3dhor ma yetsadda9ch', '3dhor yemchi'],
+  ['عادة خايبة', 'عادة باهية', '3ada 5ayba', '3ada behya'],
+  ['كلام في الهواء', 'كلام صحيح', 'klem fel hwe', 'klem s7i7'],
+  ['تعيش من غيرو', 'ما تعيشش من غيرو', 't3ich men 8irou', 'ma t3ichech men 8irou'],
+  ['ما تصلح لشي', 'تنفع في جزيرة خالية', 'ma tosle7 l chay', 'tenfa3 fi jzira 5alya'],
+  ['تكنولوجيا قديمة', 'تكنولوجيا المستقبل', 'techno 9dima', 'techno el mosta9bel'],
+  ['أبليكاسيون ما تصلحش', 'أبليكاسيون لازمة', 'application ma tosle7ch', 'application lezma'],
+  ['كرهبة تاعبة', 'كرهبة تهبّل', 'karhba ta3ba', 'karhba thabbel'],
+];
+
+export const SCALES = RAW.map(([a, b, x, y]) => ({ ar: [a, b], lt: [x, y] }));

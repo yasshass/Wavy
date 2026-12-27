@@ -1,0 +1,14 @@
+{
+  "name": "3al-mouja",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Wavelength-style party game in Tunisian dialect, played with one phone per player.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}

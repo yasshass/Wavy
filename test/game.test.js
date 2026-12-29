@@ -22,12 +22,20 @@ test('points follow the 2-3-4-3-2 zone', () => {
 });
 
 test('scales are complete and unique in both scripts', () => {
-  assert.ok(SCALES.length >= 100);
+  assert.ok(SCALES.length >= 200);
   for (const s of SCALES) for (const k of ['ar', 'lt']) {
     assert.equal(s[k].length, 2);
     assert.ok(s[k].every((x) => x && x.length <= 28), s[k].join('|'));
   }
-  assert.equal(new Set(SCALES.map((s) => s.ar.join('|'))).size, SCALES.length);
+  for (const k of ['ar', 'lt']) {
+    // Turning a scale around does not make a new one.
+    assert.equal(new Set(SCALES.map((s) => [...s[k]].sort().join('|'))).size, SCALES.length);
+  }
+  for (const s of SCALES) {
+    assert.ok(!/[a-z]/i.test(s.ar.join('')), `Latin letters in ${s.ar}`);
+    assert.ok(!/[\u0600-\u06ff]/.test(s.lt.join('')), `Arabic letters in ${s.lt}`);
+    assert.ok(!s.ar.join('').includes('ڨ'), `the fonts have no ڨ: ${s.ar}`);
+  }
 });
 
 test('needs three connected players to start', () => {

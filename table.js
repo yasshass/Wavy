@@ -293,7 +293,7 @@ export class Table {
     const table = new Table(data.code, opts);
     const now = table.now();
     for (const k of ['hostId', 'nextId', 'lang', 'phase', 'step', 'pick', 'own', 'nextOwn']) table[k] = data[k];
-    for (const G of Object.values(GAMES)) Object.assign(table.settings[G.key], data.settings[G.key]);
+    for (const G of Object.values(GAMES)) G.configure(table.settings[G.key], data.settings[G.key] ?? {});
     for (const p of data.players) table.players.set(p.id, { ...p, connected: false, lastSeen: now });
     for (const id of data.tvs) table.tvs.set(id, false);
     table.used = new Set(data.used);

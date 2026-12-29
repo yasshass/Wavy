@@ -11,7 +11,9 @@ import { clean } from '../text.js';
 export const MAX_CLUE = 60;
 
 const ROUND_CHOICES = [1, 2, 3, 4, 5];
-const PACES = ['auto', 'together', 'own'];
+// own: everybody places all the answers, then the reveals come one by one.
+// together: one answer at a time, revealed before the next. Only when the host asks for it.
+const PACES = ['own', 'together'];
 // Seconds to write an answer, to guess one answer alone, and to argue about one together.
 const TIMERS = {
   off: null,
@@ -39,7 +41,7 @@ export class Mouja {
   static minPlayers = 3;
 
   static defaults() {
-    return { rounds: 3, timer: 'off', pace: 'auto', themes: [...THEMES] };
+    return { rounds: 3, timer: 'off', pace: 'own', themes: [...THEMES] };
   }
 
   static configure(settings, { rounds, timer, pace, themes }) {
@@ -180,8 +182,7 @@ export class Mouja {
     if (this.table.phase === 'clue') {
       this.entries = this.table.shuffle(this.entries.filter((e) => e.clue));
       if (!this.entries.length) return this.finishRound();
-      const { pace } = this.settings;
-      this.together = pace === 'together' || (pace === 'auto' && this.table.tvOn);
+      this.together = this.settings.pace === 'together';
       this.at = 0;
       this.startGuessing();
     } else if (this.table.phase === 'guess') {

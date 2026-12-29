@@ -466,31 +466,60 @@
     q.fit();
     fit(verdict, 50, 26, 60);
 
-    // Each head sits somewhere on its own line, as far as possible from the others.
+    // Each head sits on its own line, or beside it when the table agrees too well: no name
+    // and no points may hide behind somebody else.
     var size = r.guesses.length > 6 ? 62 : 78;
-    var room = size / K;
+    var named = r.guesses.length < 6;
+    var boxes = function (x, y, name) { // the head, its points, its name: left, top, right, bottom
+      var a = size / 2;
+      var w = Math.min(a + 30, 8 + name.length * 5.5);
+      var all = [[x - a, y - a, x + a, y + a], [x + a - 24, y - a - 16, x + a + 18, y - a + 26]];
+      if (named) all.push([x - w, y + a - 2, x + w, y + a + 22]);
+      return all;
+    };
+    var worth = function (value) {
+      var d = Math.abs(value - r.target);
+      return d <= 2.5 ? 4 : d <= 7.5 ? 3 : d <= 12.5 ? 2 : 0;
+    };
+    var taken = [];
+    var hidden = function (mine) {
+      var area = 0;
+      mine.forEach(function (m) {
+        taken.forEach(function (o) {
+          var w = Math.min(m[2], o[2]) - Math.max(m[0], o[0]);
+          var tall = Math.min(m[3], o[3]) - Math.max(m[1], o[1]);
+          if (w > 0 && tall > 0) area += w * tall;
+        });
+      });
+      return area;
+    };
     var pins = r.guesses.slice().sort(function (a, b) { return a.value - b.value; }).map(function (g) { return { g: g }; });
-    pins.forEach(function (pin, i) {
-      var best = -1;
-      for (var far = 146; far >= 44; far -= 6) {
-        var p = spot(pin.g.value, far);
-        p[1] = Math.min(p[1], CY - room / 2);
-        var free = 999;
-        for (var j = 0; j < i; j++) {
-          free = Math.min(free, Math.max(Math.abs(p[0] - pins[j].at[0]), Math.abs(p[1] - pins[j].at[1]) * 0.9));
+    pins.forEach(function (pin) {
+      var name = person(pin.g.id).name;
+      var least = Infinity;
+      [0, -0.55, 0.55, -1.1, 1.1, -1.7, 1.7, -2.3, 2.3].forEach(function (side) {
+        for (var far = 146; far >= 44; far -= 6) {
+          var p = spot(pin.g.value, far);
+          var x = p[0] * K + side * size;
+          var y = Math.min(p[1] * K, CY * K - size / 2 - (named ? 24 : 0));
+          var out = Math.sqrt(Math.pow(x - CX * K, 2) + Math.pow(y - CY * K, 2)) > 148 * K;
+          if (side && out) continue; // still behind the door
+          // Beside its line, but never on a colour that is not worth its points.
+          var under = 100 - Math.atan2(CY * K - y, x - CX * K) / Math.PI * 100;
+          var cost = hidden(boxes(x, y, name)) + Math.abs(side) * 220 + (146 - far)
+            + (side && worth(under) !== pin.g.points ? 900 : 0);
+          if (cost < least) { least = cost; pin.x = x; pin.y = y; }
         }
-        // Far enough is enough: then the place closest to the arch wins.
-        free = Math.min(free, room * 1.12);
-        if (free > best + 0.01) { best = free; pin.at = p; }
-      }
+      });
+      taken = taken.concat(boxes(pin.x, pin.y, name));
     });
     pins.sort(function (a, b) { return Math.abs(b.g.value - r.target) - Math.abs(a.g.value - r.target); });
 
     var drop = function (pin, quiet) {
       var p = person(pin.g.id);
-      var x = Math.round(pin.at[0] * K - size / 2), y = Math.round(pin.at[1] * K - size / 2);
+      var x = Math.round(pin.x - size / 2), y = Math.round(pin.y - size / 2);
       var el = h('div.faller', { width: size, height: size }, head(p, size), h('span.pts.p' + pin.g.points, null, pin.g.points),
-        r.guesses.length < 6 && label('span.who', p.name));
+        named && label('span.who', p.name));
       el.style.transform = 'translate(' + x + 'px,-190px)';
       layer.appendChild(el);
       var land = function () {

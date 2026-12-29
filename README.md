@@ -8,12 +8,12 @@ First game: **عالموجة / 3al Mouja**, a cousin of Wavelength.
 
 1. Each player gets a scale (رخيص ↔ غالي) and a secret coloured zone, all at the same time.
 2. Each player types one answer that hints at where their zone is.
-3. Everyone reads the other answers and drags their own head to where they think the zone is.
-4. The doors open and the zones appear.
+3. Everyone reads all the other answers and drags their own head to where they think each zone is.
+4. When everybody has finished, the doors open one by one and the zones appear.
 
 **Points:** 4, 3, 2 or 0 depending on the distance from the centre of the zone. The author earns the average of the guessers' points, rounded to the nearest whole number. Players who did not guess do not lower that average.
 
-**With a TV**, the whole table argues about one answer at a time, then the door opens on the big screen and the heads drop one by one. **Without a TV**, each player goes through all the answers at their own pace. The host can also force either way.
+Everybody places a cursor on all the answers first. The reveals come at the end, one after the other. **With a TV** it is the same game: the doors open on the big screen and the heads drop one by one. The host can also choose to play "together": the whole table argues about one answer, which is revealed before the next one.
 
 The host chooses 1 to 5 rounds, the themes of the scales, and a timer:
 

@@ -482,7 +482,7 @@ function settingsBox() {
   const paceIs = h('p.hint');
   const rounds = choice('rounds', [1, 2, 3, 4, 5].map((n) => [n, String(n)]), (v) => configure({ rounds: v }));
   const timer = choice('timer', ['off', 'slow', 'fast'].map((k) => [k, t(k)]), (v) => configure({ timer: v }));
-  const pace = choice('pace', ['auto', 'together', 'own'].map((k) => [k, t(k)]), (v) => configure({ pace: v }));
+  const pace = choice('pace', ['own', 'together'].map((k) => [k, t(k)]), (v) => configure({ pace: v }));
   const themes = choice('themes', ['food', 'people', 'world', 'show', 'life', 'odd'].map((k) => [k, t(k)]), (v) => {
     // At least one theme: the last one cannot be taken away.
     if (v.length) configure({ themes: v }); else themes.set(S.settings.themes, true);

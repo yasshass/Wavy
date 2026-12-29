@@ -215,8 +215,9 @@ test('with one player left the table returns to the lobby', () => {
   assert.equal(room.players.size, 1);
 });
 
-test('with a TV everybody argues about the same answer, one at a time', () => {
+test('playing together, everybody argues about the same answer, one at a time', () => {
   const { room, ids } = table(4);
+  room.configure({ pace: 'together' });
   room.addTv('tv-number-one-000');
   room.configure({ rounds: 1 });
   room.start();
@@ -239,20 +240,47 @@ test('with a TV everybody argues about the same answer, one at a time', () => {
   assert.equal(room.phase, 'final');
 });
 
-test('the host can ask for one pace whatever the TV does, and losing the TV stops nothing', () => {
-  const play = (pace, tv) => {
-    const { room, ids } = table(3);
-    room.configure({ pace });
+test('everybody places all the answers before the first reveal, with or without a TV', () => {
+  for (const tv of [false, true]) {
+    const { room, ids } = table(4);
     if (tv) room.addTv('tv-number-one-000');
     room.start();
-    if (tv) room.tvs.set('tv-number-one-000', false);
+    writeAll(room, ids);
+    const authors = room.game.entries.map((e) => e.author);
+    for (const id of ids) assert.deepEqual(room.view(id).cards.map((c) => c.id), authors.filter((a) => a !== id));
+    const turns = ids.flatMap((id) => authors.filter((a) => a !== id).map((a) => [id, a]));
+    for (const [id, author] of turns) {
+      assert.equal(room.phase, 'guess', 'nothing is revealed while somebody is still guessing');
+      guess(room, id, author, 50, true);
+    }
+    const shown = [];
+    while (room.phase === 'reveal') { shown.push(room.tvView().reveal.id); room.next(); }
+    assert.deepEqual(shown, authors, 'then one after the other, without going back to guessing');
+    assert.equal(room.phase, 'scores');
+  }
+});
+
+test('one answer at a time only when the host asks for it', () => {
+  const play = (patch, tv) => {
+    const { room, ids } = table(3);
+    room.configure(patch);
+    if (tv) room.addTv('tv-number-one-000');
+    room.start();
     writeAll(room, ids);
     return room.game.together;
   };
-  assert.equal(play('auto', false), false);
-  assert.equal(play('together', false), true);
-  assert.equal(play('own', true), false);
-  assert.equal(play('auto', true), false, 'the TV went away before the guessing');
+  assert.equal(play({}, true), false);
+  assert.equal(play({ pace: 'auto' }, true), false, 'a choice that no longer exists');
+  assert.equal(play({ pace: 'together' }, false), true);
+  assert.equal(play({ pace: 'together' }, true), true);
+});
+
+test('a table saved before the pace became a choice goes on with the usual one', () => {
+  const { room } = table(3);
+  room.configure({ rounds: 5, timer: 'fast', themes: ['food'] });
+  const data = JSON.parse(JSON.stringify(room.save()));
+  data.settings.mouja.pace = 'auto';
+  assert.deepEqual(Table.load(data).settings.mouja, { rounds: 5, timer: 'fast', pace: 'own', themes: ['food'] });
 });
 
 test('the TV never receives a zone, a cursor or a secret id before the reveal', () => {

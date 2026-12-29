@@ -1,14 +1,17 @@
 // عالموجة: each player hints at a secret zone on a scale, the others place a cursor.
 //
 // What the table (table.js) expects from any game:
-//   static key, minPlayers, defaults(), configure(settings, patch)
+//   static key, minPlayers, defaults(), configure(settings, patch), minutes(settings, players)
+//   static own(a, b): a card typed by a player, as { a, b }, or null when it makes none
 //   start(), act(playerId, message), isDone(playerId), close(), next(), waiting(), mentions(playerId)
 //   view(playerId): what one phone may see; tvView(): what everybody in the room may see
 //   save() and load(data): everything needed to go on after a restart
+//   joined(), if it cares that somebody sat down in the middle of the game
 import { SCALES, THEMES } from '../scales.js';
 import { clean } from '../text.js';
 
 export const MAX_CLUE = 60;
+const MAX_END = 28; // letters at one end of a scale
 
 const ROUND_CHOICES = [1, 2, 3, 4, 5];
 // own: everybody places all the answers, then the reveals come one by one.
@@ -54,6 +57,17 @@ export class Mouja {
     }
   }
 
+  /** The two ends of a scale. */
+  static own(a, b) {
+    const card = { a: clean(a, MAX_END), b: clean(b, MAX_END) };
+    return card.a && card.b && card.a !== card.b ? card : null;
+  }
+
+  /** About how long the game takes: writing, then placing and revealing each answer. */
+  static minutes(settings, players) {
+    return Math.round(settings.rounds * (1 + 0.9 * players));
+  }
+
   constructor(table) {
     this.table = table;
     this.settings = table.settings.mouja;
@@ -69,7 +83,7 @@ export class Mouja {
     const { table } = this;
     // The players' own scales come out first, mixed with as many of ours.
     const ours = table.shuffle(this.fresh());
-    const theirs = table.own.map(({ a, b }) => ({ ar: [a, b], lt: [a, b] }));
+    const theirs = table.ownOf('mouja').map(({ a, b }) => ({ ar: [a, b], lt: [a, b] }));
     const first = table.shuffle([...theirs, ...ours.splice(0, theirs.length)]);
     this.deck = [...ours, ...first];
     this.startRound();
@@ -77,7 +91,7 @@ export class Mouja {
 
   /** Scales of the chosen themes that this table has not seen yet. */
   fresh() {
-    const { used } = this.table;
+    const used = this.table.usedBy('mouja');
     const onTable = new Set(this.entries.map((e) => e.n));
     const all = SCALES.map((_, n) => n).filter((n) => !onTable.has(n));
     const themed = all.filter((n) => this.settings.themes.includes(SCALES[n].theme));
@@ -92,12 +106,12 @@ export class Mouja {
     if (!this.deck.length) this.deck = this.table.shuffle(this.fresh());
     const card = this.deck.pop();
     if (typeof card === 'number') {
-      this.table.used.add(card);
+      this.table.usedBy('mouja').add(card);
       return { n: card, scale: { ar: SCALES[card].ar, lt: SCALES[card].lt } };
     }
     // A scale the players wrote is played once.
-    const i = this.table.own.findIndex((o) => o.a === card.ar[0] && o.b === card.ar[1]);
-    if (i >= 0) this.table.own.splice(i, 1);
+    const mine = this.table.ownOf('mouja').find((o) => o.a === card.ar[0] && o.b === card.ar[1]);
+    if (mine) this.table.spend(mine.n);
     return { n: null, scale: card };
   }
 

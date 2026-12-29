@@ -37,8 +37,28 @@
       + (label ? 'role="img" aria-label="' + label + '"' : 'aria-hidden="true"') + '>' + art + '</svg>';
   }
 
+  // The teams. The order matters: a team is its place in this list.
+  var teams = [
+    { ar: 'الزيتون', lt: 'Ezzitoun', color: '#2f7d45', ink: '#fff' },
+    { ar: 'الهريسة', lt: 'El Hrisa', color: '#c01d25', ink: '#fff' },
+    { ar: 'الكسكسي', lt: 'El Kosksi', color: '#ffc21a', ink: '#0b1b33' },
+    { ar: 'الحوت', lt: 'El 7out', color: '#1463b8', ink: '#fff' }
+  ];
+
+  var line = 'stroke="#0b1b33" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+  // One small drawing for each game of the menu.
+  var games = {
+    mouja: '<path d="M8 58V34A24 24 0 0 1 56 34V58Z" fill="#1463b8" ' + line + '/><path d="M32 12V58" ' + line + '/><g fill="#0b1b33"><circle cx="20" cy="32" r="2.6"/><circle cx="20" cy="42" r="2.6"/><circle cx="20" cy="52" r="2.6"/><circle cx="44" cy="32" r="2.6"/><circle cx="44" cy="42" r="2.6"/><circle cx="44" cy="52" r="2.6"/></g>',
+    fisa3: '<path d="M22 9q-6-4 0-9M34 8q-6-5 0-10M46 9q-6-4 0-9" fill="none" ' + line + '/><path d="M12 25Q32 6 52 25Z" fill="#ffe08a" ' + line + '/><path d="M9 25H55L51 37H13Z" fill="#b9c8d8" ' + line + '/><path d="M13 37H51Q60 60 32 61 4 60 13 37Z" fill="#8ea4ba" ' + line + '/><circle cx="32" cy="49" r="7" fill="#fff" ' + line + '/>',
+    mamnou3: '<path d="M22 40L27 58H15L11 38" fill="#ffc21a" ' + line + '/><path d="M6 24H20L46 8V54L20 40H6Z" fill="#d8232a" ' + line + '/><path d="M53 22q6 9 0 18M59 15q11 16 0 32" fill="none" ' + line + '/>',
+    wraya: '<rect x="13" y="3" width="38" height="58" rx="9" fill="#fff" ' + line + '/><path d="M23 26q0-10 9-10t9 9q0 6-9 10v4" fill="none" stroke="#d0186a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="49" r="4" fill="#d0186a"/>',
+    mathal: '<rect x="3" y="8" width="24" height="20" rx="6" fill="#fff" ' + line + '/><rect x="33" y="8" width="28" height="20" rx="6" fill="#ffc21a" ' + line + '/><rect x="3" y="36" width="34" height="20" rx="6" fill="#ff7a2f" ' + line + '/><rect x="43" y="36" width="18" height="20" rx="6" fill="#fff" ' + line + '/>'
+  };
+
   window.ART = {
     heads: heads,
+    teams: teams,
+    game: function (key, cls) { return svg('-2 -5 68 70', 'pic ' + (cls || ''), '', games[key]); },
     head: function (i, cls) { return svg('-2 -8 124 126', 'head ' + (cls || ''), '', heads[i].art); },
     host: function (cls) { return svg('-4 -10 268 296', 'host ' + (cls || ''), '\u0633\u064a \u0628\u0645\u0628\u0627\u0644\u0648\u0646\u064a', host); }
   };

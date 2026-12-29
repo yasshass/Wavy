@@ -74,6 +74,11 @@
     ]
   };
 
+  // The games against the clock have their own file, with their own words.
+  [[T, window.turnsOnTv.texts], [SAYS, window.turnsOnTv.says]].forEach(function (x) {
+    for (var k in x[1]) x[0][k] = x[1][k];
+  });
+
   var state = null; // what the server sent last: { t: 'wait' } or { t: 'table' }
   var view = null; // { key, update }
   var lang = 0;
@@ -196,6 +201,9 @@
       if (what === 'dum') tone(170, 55, 0.35, 0.8);
       if (what === 'tak') { tone(900, 420, 0.07, 0.35, 'triangle'); tone(2300, 1500, 0.04, 0.12, 'square'); }
       if (what === 'door') tone(70, 130, 0.9, 0.16, 'sawtooth');
+      if (what === 'found') { tone(784, 784, 0.12, 0.25, 'triangle'); tone(1175, 1175, 0.22, 0.25, 'triangle', 0.1); }
+      if (what === 'horn') { tone(311, 294, 0.28, 0.3, 'sawtooth'); tone(311, 233, 0.6, 0.3, 'sawtooth', 0.34); }
+      if (what === 'over') [0, 0.25, 0.5].forEach(function (at) { tone(660, 330, 0.22, 0.45, 'triangle', at); });
       if (what === 'yes') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.28, 0.25, 'triangle', i * 0.09); });
       if (what === 'win') [392, 523, 659, 523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.34, 0.28, 'triangle', i * 0.14); });
     } catch (e) { /* no sound is fine */ }
@@ -260,7 +268,7 @@
     return out;
   }
 
-  function quip(kind) { return fill(pick(SAYS[kind], state.step + state.code.charCodeAt(0)), {}); }
+  function quip(kind, vars) { return fill(pick(SAYS[kind], state.step + state.code.charCodeAt(0)), vars || {}); }
 
   function clock() {
     if (deadline === null) return null;
@@ -401,7 +409,8 @@
       h('p.code.at.mid', { left: 40, top: 440, width: 350, fontSize: 92 }, state.code),
       h('p.at.mid', { left: 20, top: 536, width: 390, fontSize: 21, dir: 'ltr' }, state.qr.url.replace(/^https?:\/\//, '').replace(/\/[^\/]*$/, '')),
       h('h1.big.at', { left: 430, top: 36, width: 810, fontSize: 80 }, t('lobby')),
-      h('div.at', { left: 430, top: 160, width: 810 }, h('span.chip.gold', null, t(state.pick))),
+      drawn('div.at', { left: lang ? 430 : 1176, top: 152, width: 64, height: 66 }, ART.game(state.pick)),
+      h('div.at', { left: lang ? 510 : 430, top: 160, width: 730 }, h('span.chip.gold', null, t(state.pick))),
       people.el,
       host(440, 520, 170, quip('lobby'), { left: 640, top: 566, width: 590 })
     ]);
@@ -548,25 +557,45 @@
     later(r.show.total - 300, finish);
   };
 
+  /** Who is in the race: the teams when there are teams, or else everybody. */
+  function racers() {
+    var all = state.teams
+      ? state.teams.map(function (x, i) {
+        return { name: turns.teamName(i), score: x.score, delta: x.delta, color: ART.teams[i].color, heads: x.ids.map(function (id) { return person(id).head; }), team: true };
+      }).filter(function (x) { return x.heads.length; })
+      : here().map(function (p) {
+        return { name: p.name, score: p.score, delta: state.deltas[p.id] || 0, color: ART.heads[p.head].color, heads: [p.head] };
+      });
+    return all.sort(function (a, b) { return b.score - a.score; });
+  }
+
+  /** The passengers of a louage, side by side at the windows. */
+  function seats(heads) {
+    if (heads.length === 1) return '<g transform="translate(20 -14) scale(.46)">' + ART.heads[heads[0]].art + '</g>';
+    var step = Math.min(26, 62 / Math.max(1, heads.length - 1));
+    return heads.map(function (n, i) { return '<g transform="translate(' + (4 + i * step).toFixed(1) + ' -2) scale(.3)">' + ART.heads[n].art + '</g>'; }).join('');
+  }
+
   /** Louages racing to the couscous. They can only arrive in the last round. */
   SCREENS.scores = function (again) {
-    var people = here().sort(function (a, b) { return b.score - a.score; });
+    var people = racers();
+    var more = state.teams && turns.nextPass();
     var tall = Math.min(112, Math.floor(520 / people.length));
     var top = 100 + (520 - tall * people.length) / 2;
     var most = Math.max.apply(null, people.map(function (p) { return p.score; }).concat(1));
-    var before = Math.max.apply(null, people.map(function (p) { return p.score - (state.deltas[p.id] || 0); }).concat(1));
+    var before = Math.max.apply(null, people.map(function (p) { return p.score - p.delta; }).concat(1));
     var size = Math.min(1, tall / 72);
     var road = 1280 - 190 - 130 * size;
     var vans = [];
     var lanes = people.map(function (p, i) {
-      var van = drawn('div.van', null, '<svg viewBox="0 0 110 60" width="' + 124 * size + '" height="' + 68 * size + '"><path d="M4 48V22Q4 14 14 14H78L102 32V48Z" fill="' + ART.heads[p.head].color
-        + '" stroke="#fff" stroke-width="3"/><path d="M80 20l14 12H80z" fill="#cfeefb"/><g transform="translate(20 -14) scale(.46)">' + ART.heads[p.head].art
-        + '</g><g fill="' + INK + '" stroke="#fff" stroke-width="3"><circle cx="26" cy="50" r="9"/><circle cx="82" cy="50" r="9"/></g></svg>');
+      var van = drawn('div.van', null, '<svg viewBox="0 0 110 60" width="' + 124 * size + '" height="' + 68 * size + '"><path d="M4 48V22Q4 14 14 14H78L102 32V48Z" fill="' + p.color
+        + '" stroke="#fff" stroke-width="3"/><path d="M80 20l14 12H80z" fill="#cfeefb"/>' + seats(p.heads)
+        + '<g fill="' + INK + '" stroke="#fff" stroke-width="3"><circle cx="26" cy="50" r="9"/><circle cx="82" cy="50" r="9"/></g></svg>');
       van.firstChild.style.top = -37 * size + 'px';
-      var now = p.score / most * state.round / state.rounds;
-      var then = (p.score - (state.deltas[p.id] || 0)) / before * (state.round - 1) / state.rounds;
+      var now = Math.max(0, p.score) / most * state.round / state.rounds;
+      var then = Math.max(0, p.score - p.delta) / before * (state.round - 1) / state.rounds;
       var tag = h('span.tag', { fontSize: Math.round(26 * size), lineHeight: Math.round(40 * size) }, said(p.name), ' ', h('b', { fontSize: Math.round(34 * size) }, p.score),
-        state.deltas[p.id] ? h('bdi', { dir: 'ltr' }, '+' + state.deltas[p.id]) : null);
+        p.delta ? h('bdi', { dir: 'ltr' }, (p.delta > 0 ? '+' : '') + p.delta) : null);
       tag.style.top = -20 * size + 'px';
       // The name follows the van, or leads it when there is no room behind.
       tag.style[now > 0.45 ? 'right' : 'left'] = (now > 0.45 ? 14 : 134 * size) + 'px';
@@ -579,7 +608,7 @@
       h('h1.big.at.mid', { left: 60, top: 14, width: 1160, fontSize: 60 }, t('race')), lanes,
       drawn('div.at', { left: 1120, top: 285, width: 150, height: 150 }, ART.head(2)),
       h('span.chip.at', { left: 40, top: 642 }, t('round', { a: state.round, b: state.rounds })),
-      h('p.at.mid', { left: 300, top: 648, width: 680, fontSize: 28 }, h('strong', null, t('waitHost', { a: said(person(state.host).name) })))
+      h('p.at.mid', { left: 300, top: 648, width: 680, fontSize: 28 }, h('strong', null, more || t('waitHost', { a: said(person(state.host).name) })))
     ]);
     if (!again) {
       later(500, function () {
@@ -590,13 +619,16 @@
   };
 
   SCREENS.final = function (again) {
-    var people = here().sort(function (a, b) { return b.score - a.score; });
+    var people = racers();
     var best = people.filter(function (p) { return p.score === people[0].score; });
     var tall = Math.min(78, Math.floor(560 / people.length));
     var title = h('h1.big.at.mid', { left: 560, top: 380, width: 690, fontSize: 84 }, t('win', { a: names(best) }));
+    var heads = [];
+    best.forEach(function (p) { heads = heads.concat(p.heads); });
+    var star = state.teams && turns.stars();
     var bits = [], i;
     for (i = 0; i < 9; i++) {
-      var bit = h('span.bit', { left: 580 + i * 72 }, head(best[i % best.length], 52));
+      var bit = h('span.bit', { left: 580 + i * 72 }, head({ head: heads[i % heads.length] }, 52));
       bit.style.webkitAnimationDelay = bit.style.animationDelay = (i * 0.77 % 5) + 's';
       bits.push(bit);
     }
@@ -605,25 +637,43 @@
       h('ol.rank.box', { left: 40, top: (720 - tall * people.length - 26) / 2, width: 480, padding: 8 }, people.map(function (p, n) {
         var place = 1 + people.filter(function (q) { return q.score > p.score; }).length;
         var li = h('li', { height: tall, lineHeight: tall, fontSize: Math.min(28, tall * 0.42) },
-          h('b', { right: 14, fontSize: Math.min(36, tall * 0.6) }, place), head(p, Math.min(60, tall - 8)),
+          h('b', { right: 14, fontSize: Math.min(36, tall * 0.6) }, place), badge(p, Math.min(60, tall - 8)),
           h('span', { right: 130, width: 230 }, said(p.name)), h('b', { left: 18, fontSize: Math.min(40, tall * 0.65) }, p.score));
-        li.querySelector('svg').style.right = '56px';
-        li.querySelector('svg').style.top = '4px';
         if (n === people.length - 1) li.style.border = '0';
         return li;
       })),
-      h('div.at.mid', { left: 560, top: 110, width: 690 }, best.slice(0, 4).map(function (p) {
-        var el = head(p, best.length > 2 ? 160 : 250);
+      h('div.at.mid', { left: 560, top: 110, width: 690 }, heads.slice(0, 6).map(function (n) {
+        var el = head({ head: n }, heads.length > 4 ? 112 : heads.length > 2 ? 160 : 250);
         el.style.display = 'inline-block';
         return el;
       })),
       title,
       h('p.at.mid', { left: 560, top: 510, width: 690, fontSize: 30 }, h('strong', null, t('prize'))),
+      star && h('p.at.mid', { left: 560, top: 566, width: 530, fontSize: 28 }, star),
       host(1090, 545, 150)
     ]);
     fit(title, 84, 34, 120);
     if (!again) drum('win');
   };
+
+  /** Next to a name in the ranking: a head, or the colour of a team. */
+  function badge(p, size) {
+    var el = p.team ? h('i.flag') : head({ head: p.heads[0] }, size);
+    el.style.width = el.style.height = size + 'px';
+    el.style.right = '56px';
+    el.style.top = '4px';
+    if (p.team) el.style.background = p.color;
+    return el;
+  }
+
+  var turns = window.turnsOnTv({
+    h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum,
+    show: show, host: host, label: label, quip: quip, clock: clock, fit: fit,
+    state: function () { return state; },
+    lang: function () { return lang; },
+    left: function () { return deadline === null ? null : deadline - Date.now(); }
+  });
+  for (var name in turns.screens) SCREENS[name] = turns.screens[name];
 
   // ---------- putting it on the stage ----------
 

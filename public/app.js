@@ -1,5 +1,7 @@
-import { t, getLang, setLang, isolate } from './i18n.js';
+import { t, has, getLang, setLang, isolate } from './i18n.js';
 import { createDial, svg } from './dial.js';
+import { h, said, art, headOf, hostArt, plus } from './ui.js';
+import { turnScreens } from './turns.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
 // ---------- small helpers ----------
@@ -9,41 +11,6 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { this[`_${k}`] = v; } },
   drop(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } delete this[`_${k}`]; },
 };
-
-/** h('div.card', { onclick }, 'text', child…) — text is always inserted as text. */
-function h(spec, ...rest) {
-  const [tag, ...classes] = spec.split('.');
-  const el = document.createElement(tag || 'div');
-  if (classes.length) el.className = classes.join(' ');
-  const first = rest[0];
-  const hasProps = first && typeof first === 'object' && !(first instanceof Node) && !Array.isArray(first);
-  if (hasProps) {
-    for (const [k, v] of Object.entries(rest.shift())) {
-      if (v === undefined || v === null || v === false) continue;
-      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else if (k in el && k !== 'list' && typeof v !== 'string') el[k] = v;
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-  }
-  el.append(...rest.flat(3).filter((c) => c !== null && c !== undefined && c !== false));
-  return el;
-}
-
-/** Words the player typed. The fonts lack a few letters such as ڨ, and mixing fonts
- *  breaks the joins between letters, so those words use the phone's own font. */
-const RARE = /[\u0671-\u067d\u067f-\u0685\u0687-\u06a3\u06a5-\u06d3]/;
-function said(spec, text) {
-  return h(`${spec}${RARE.test(text) ? '.native' : ''}`, { dir: 'auto' }, text);
-}
-
-/** A drawing from art.js: never anything a player typed. */
-function art(markup) {
-  const box = document.createElement('div');
-  box.innerHTML = markup;
-  return box.firstChild;
-}
-const headOf = (p, cls = '') => art(window.ART.head(p.head, cls));
-const hostArt = (cls = '') => art(window.ART.host(cls));
 
 const $app = document.getElementById('app');
 const $toast = document.getElementById('toast');
@@ -231,8 +198,6 @@ const player = (id) => S.players.find((p) => p.id === id) ?? { id, name: '?', he
 const me = () => player(S.you);
 const amHost = () => S.host === S.you;
 
-const plus = (n) => h('bdi.num', { dir: 'ltr' }, n > 0 ? `+${n}` : '0');
-
 function langButton() {
   return h('button.lang', {
     type: 'button',
@@ -246,7 +211,7 @@ function topbar() {
   if (!S) return h('header.top', h('span'), langButton());
   return h('header.top.in',
     h('button.code', { type: 'button', onclick: inviteDialog, 'aria-label': `${t('code')} ${S.code}` }, h('bdi', S.code)),
-    S.round ? h('span.round', t('round', { n: S.round, total: S.settings.rounds })) : h('span'),
+    S.round ? h('span.round', t('round', { n: S.round, total: S.rounds })) : h('span'),
     h('span.top-end', langButton(), h('button.exit', { type: 'button', 'aria-label': t('leave'), onclick: leaveDialog }, '×')));
 }
 
@@ -264,14 +229,18 @@ function dialog(...kids) {
 }
 
 function howDialog() {
-  const d = dialog(h('h2', t('how')),
-    h('ol', ['how1', 'how2', 'how3', 'how4', 'how5'].map((k) => h('li', t(k)))),
+  const game = S?.pick ?? 'mouja';
+  const d = dialog(h('h2', S ? t(game) : t('how')),
+    h('ol', [1, 2, 3, 4, 5].filter((n) => has(`${game}How${n}`)).map((n) => h('li', t(`${game}How${n}`)))),
     h('button.main', { type: 'button', onclick: () => d.close() }, t('gotIt')));
 }
 
 function leaveDialog() {
   const d = dialog(h('h2', t('leaveAsk')),
     h('button.main', { type: 'button', onclick: () => d.close() }, t('stay')),
+    amHost() && S.phase !== 'lobby'
+      ? h('button.second', { type: 'button', onclick: () => { d.close(); send({ t: 'stop', step: S.step }); } }, t('stopGame'))
+      : null,
     h('button.plain', {
       type: 'button',
       onclick: () => {
@@ -325,15 +294,16 @@ function inviteDialog() {
 function clock() {
   return deadline === null ? null : h('div.clock', h('i'), h('bdi.num'));
 }
-setInterval(() => {
+function runClock() {
   const el = document.querySelector('.clock');
   if (!el || deadline === null) return;
   const left = Math.max(0, deadline - Date.now());
-  el.dataset.full ??= left;
-  el.firstChild.style.transform = `scaleX(${left / Math.max(1, el.dataset.full)})`;
+  el.dataset.full ??= S?.phase === 'turn' ? S.seconds * 1000 : left;
+  el.firstChild.style.transform = `scaleX(${Math.min(1, left / Math.max(1, el.dataset.full))})`;
   el.lastChild.textContent = Math.ceil(left / 1000);
   el.classList.toggle('hurry', left < 10_000);
-}, 250);
+}
+setInterval(runClock, 250);
 
 /** Who has finished and who is still thinking; the host can go on without them. */
 function waitList({ skip = () => true, but = null } = {}) {
@@ -477,7 +447,12 @@ function choice(name, options, onpick, { many = false } = {}) {
 
 const configure = (patch) => send({ t: 'settings', ...patch });
 
-function settingsBox() {
+/** Who may change the settings, on top of each box of settings. */
+function whoseSettings(el) {
+  el.textContent = amHost() ? '' : t('settingsOf', { name: player(S.host).name });
+}
+
+function moujaSettings() {
   const whose = h('p.hint');
   const paceIs = h('p.hint');
   const rounds = choice('rounds', [1, 2, 3, 4, 5].map((n) => [n, String(n)]), (v) => configure({ rounds: v }));
@@ -493,45 +468,106 @@ function settingsBox() {
     update() {
       const s = S.settings;
       box.say(`${t('roundsIs', { n: s.rounds })} · ${t(s.timer)}`);
-      whose.textContent = amHost() ? '' : t('settingsOf', { name: player(S.host).name });
+      whoseSettings(whose);
       paceIs.textContent = t(`${s.pace}Is`);
       for (const [c, v] of [[rounds, s.rounds], [timer, s.timer], [pace, s.pace], [themes, s.themes]]) c.set(v, amHost());
     },
   };
 }
 
+/** The games against the clock say themselves what can be chosen. */
+const OPTION_NAMES = { rounds: 'turnsEach', seconds: 'seconds', words: 'words', passes: 'passes', teams: 'teams', minus: 'minus' };
+const optionLabel = (v) => (typeof v === 'number' ? String(v) : t(typeof v === 'boolean' ? `minus_${v}` : v));
+
+function settingsBox() {
+  if (!S.options) return moujaSettings();
+  const whose = h('p.hint');
+  const rows = Object.entries(S.options).map(([k, o]) => {
+    const row = choice(OPTION_NAMES[k], o.from.map((v) => [v, optionLabel(v)]), (v) => {
+      if (o.many && !v.length) row.set(S.settings[k], true); else configure({ [k]: v });
+    }, { many: o.many });
+    return [k, row];
+  });
+  const box = drawer('settings', t('settings'), whose, rows.map(([, row]) => row.el));
+  return {
+    el: box.el,
+    update() {
+      const s = S.settings;
+      box.say(`${s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds })} · ${t('secondsIs', { n: s.seconds })}`);
+      whoseSettings(whose);
+      for (const [k, row] of rows) row.set(s[k], amHost());
+    },
+  };
+}
+
+/** What a card of their own is made of, for each game: the fields and how long they can be. */
+const OWN = {
+  mouja: { title: 'ownScales', add: 'add', fields: { endA: 28, endB: 28 }, line: true },
+  fisa3: { title: 'ownWords', add: 'addCard', fields: { ownWord: 28 } },
+  mamnou3: { title: 'ownWords', add: 'addCard', fields: { ownSecret: 28, ownNo: 100 } },
+  wraya: { title: 'ownCards', add: 'addCard', fields: { ownWho: 28, ownDoes: 28 } },
+  mathal: { title: 'ownProverbs', add: 'addCard', fields: { ownProverb: 60 } },
+};
+
 function ownBox() {
-  const field = (id) => {
+  const kind = OWN[S.pick];
+  const inputs = Object.entries(kind.fields).map(([id, max]) => {
     const input = h('input', {
-      id, name: id, maxlength: '28', autocomplete: 'off', dir: 'auto', placeholder: t(`${id}Ex`),
+      id, name: id, maxlength: String(max), autocomplete: 'off', dir: 'auto', placeholder: t(`${id}Ex`),
       oninput: () => { drafts[id] = input.value; check(); },
     });
     input.value = drafts[id] ?? '';
     return input;
-  };
-  const [a, b] = [field('endA'), field('endB')];
-  const ok = h('button.second', { type: 'submit' }, t('add'));
-  const check = () => { ok.disabled = !a.value.trim() || !b.value.trim() || S.myOwn.length >= 6; };
+  });
+  const ok = h('button.second', { type: 'submit' }, t(kind.add));
+  const check = () => { ok.disabled = inputs.some((x) => !x.value.trim()) || S.myOwn.length >= 8; };
   const mine = h('ul.mine');
-  const box = drawer('own', t('ownScales'), h('p.hint', t('ownScalesSub')), mine,
-    h('form.pair', {
+  const box = drawer('own', t(kind.title), h('p.hint', t(S.pick === 'mathal' ? 'ownMathalSub' : 'ownSub')), mine,
+    h(`form.pair${inputs.length > 1 && S.pick !== 'mamnou3' ? '' : '.single'}`, {
       onsubmit: (e) => {
         e.preventDefault();
         if (ok.disabled) return;
-        send({ t: 'own', a: a.value, b: b.value });
-        a.value = b.value = drafts.endA = drafts.endB = '';
+        send({ t: 'own', a: inputs[0].value, b: inputs[1]?.value });
+        for (const x of inputs) x.value = drafts[x.id] = '';
         check();
-        a.focus();
+        inputs[0].focus();
         toast(t('added'));
       },
-    }, h('div', h('label', { for: 'endA' }, t('endA')), a), h('div', h('label', { for: 'endB' }, t('endB')), b), ok));
+    }, inputs.map((x) => h('div', h('label', { for: x.id }, t(x.id)), x)), ok));
   return {
     el: box.el,
     update() {
       box.say(S.own ? String(S.own) : '');
-      mine.replaceChildren(...S.myOwn.map((o) => h('li', said('span', o.a), h('i', { 'aria-hidden': 'true' }), said('span', o.b),
+      mine.replaceChildren(...S.myOwn.map((o) => h('li', said('span', o.a), o.b ? h('i', { 'aria-hidden': 'true' }) : null, o.b ? said('span', o.b) : null,
         h('button.kick', { type: 'button', 'aria-label': t('drop'), onclick: () => send({ t: 'unown', n: o.n }) }, '×'))));
       check();
+    },
+  };
+}
+
+const gameArt = (key) => art(window.ART.game(key));
+const TEAM_GAMES = ['fisa3', 'mamnou3'];
+const about = (g) => `${t('from', { n: g.min })} · ${t(TEAM_GAMES.includes(g.key) ? 'inTeams' : 'alone')}`;
+
+/** The menu: one line for each game. */
+function gamesDialog() {
+  const d = dialog(h('h2', t('pickGame')),
+    h('div.menu', S.games.map((g) => h('button', {
+      type: 'button', 'aria-pressed': String(g.key === S.pick),
+      onclick: () => { d.close(); send({ t: 'pick', game: g.key }); },
+    }, gameArt(g.key), h('span', h('b', t(g.key)), h('span', t(`${g.key}Sub`)), h('small', about(g)))))),
+    h('button.plain', { type: 'button', onclick: () => d.close() }, t('close')));
+}
+
+function gameBox() {
+  const title = h('header', gameArt(S.pick), h('h2', t(S.pick)), h('button.plain', { type: 'button', onclick: howDialog }, t('how')));
+  const time = h('p.soon');
+  const change = h('button.second', { type: 'button', onclick: gamesDialog }, t('changeGame'));
+  return {
+    el: h('section.card.game', title, h('p', t(`${S.pick}Sub`)), time, change),
+    update() {
+      time.textContent = `${about(S.games.find((g) => g.key === S.pick))} · ${t('minutes', { n: S.minutes })}`;
+      change.hidden = !amHost();
     },
   };
 }
@@ -565,6 +601,7 @@ function tvBox() {
 function lobby() {
   const list = h('ul.people');
   const count = h('span.sum');
+  const game = gameBox();
   const boxes = [settingsBox(), ownBox(), tvBox()];
   const foot = h('footer.dock.stick');
 
@@ -581,19 +618,19 @@ function lobby() {
           ? h('button.kick', { type: 'button', 'aria-label': t('kick', { name: p.name }), onclick: () => send({ t: 'kick', id: p.id }) }, '×')
           : null);
     }));
+    game.update();
     boxes.forEach((b) => b.update());
-    foot.replaceChildren(S.players.filter((p) => p.connected).length >= 3
+    const { min } = S.games.find((g) => g.key === S.pick);
+    foot.replaceChildren(S.players.filter((p) => p.connected).length >= min
       ? hostButton(t('start'), () => send({ t: 'start' }))
-      : h('p.note', t('needMore')));
+      : h('p.note', t('needMore', { n: min })));
   };
   update();
   return {
     el: h('main.lobby', h('h1', t('invite')),
       h('section.card', invite()),
       h('section.card', h('header', h('h2', t('players')), count), list),
-      h('section.card.game', h('header', h('h2', t('mouja')), h('button.plain', { type: 'button', onclick: howDialog }, t('how'))),
-        h('p', t('moujaSub')), h('p.soon', t('soon'))),
-      boxes.map((b) => b.el), foot),
+      game.el, boxes.map((b) => b.el), foot),
     update,
   };
 }
@@ -809,6 +846,17 @@ function scores() {
   return { el: h('main.play', h('h1.ask', t('ranking')), ranking(), foot), update };
 }
 
+/** The winners' heads, falling from the sky. */
+function rain(winners) {
+  return h('div.rain', { 'aria-hidden': 'true' }, Array.from({ length: 16 }, (_, i) => {
+    const s = headOf(winners[i % winners.length] ?? me());
+    s.style.left = `${(i * 37) % 100}%`;
+    s.style.animationDelay = `${(i % 7) * 0.3}s`;
+    s.style.width = `${26 + (i % 4) * 7}px`;
+    return s;
+  }));
+}
+
 function final() {
   const people = S.players.filter((p) => !p.left);
   const best = Math.max(...people.map((p) => p.score));
@@ -816,15 +864,8 @@ function final() {
   const foot = h('div.dock.stick');
   const update = () => hostFoot(foot, t('again'), nextStep);
   update();
-  const rain = h('div.rain', { 'aria-hidden': 'true' }, Array.from({ length: 16 }, (_, i) => {
-    const s = headOf(winners[i % winners.length] ?? me());
-    s.style.left = `${(i * 37) % 100}%`;
-    s.style.animationDelay = `${(i % 7) * 0.3}s`;
-    s.style.width = `${26 + (i % 4) * 7}px`;
-    return s;
-  }));
   return {
-    el: h('main.play.final', rain,
+    el: h('main.play.final', rain(winners),
       h('div.winner', h('div', winners.map((p) => headOf(p, winners.length > 2 ? 'big' : 'huge'))),
         said('h1', t('win', { name: winners.map((p) => isolate(p.name)).join(t('and')) })),
         h('p.tip', t('prize'))),
@@ -833,7 +874,12 @@ function final() {
   };
 }
 
-const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final };
+const turns = turnScreens({
+  state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
+  send, player, amHost, dialog, hostButton, hostFoot, nextStep, ranking, rain,
+});
+const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens };
+const screenOf = () => (S.teams && turns.teamScreens[S.phase]) || SCREENS[S.phase];
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
 function screenKey() {
@@ -842,16 +888,18 @@ function screenKey() {
   if (S.phase === 'clue') parts.push(JSON.stringify(S.mine), drafts.editing);
   if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
   if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
+  if (S.phase === 'lobby') parts.push(S.pick);
+  parts.push(turns.key());
   return parts.join(' ');
 }
 
 /** Each moment has its own flat colour, up to the bar at the top of the phone. */
-const GROUNDS = { home: 'sun', lobby: 'blue', clue: 'sky', guess: 'sky', reveal: 'pink', scores: 'orange', final: 'sun' };
+const GROUNDS = { home: 'sun', lobby: 'blue', clue: 'sky', guess: 'sky', reveal: 'pink', scores: 'orange', final: 'sun', teams: 'blue', ready: 'sun', recap: 'pink' };
 function paint() {
   const { body } = document;
   const { phase } = screen;
   body.dataset.phase = phase;
-  body.dataset.ground = phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  body.dataset.ground = phase === 'turn' ? turns.ground() : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 
@@ -862,10 +910,11 @@ function render(force = false) {
 
   if (!force && screen?.key === screenKey()) { screen.update?.(); return; }
   const moved = !screen || screen.phase !== (S?.phase ?? 'home') || S?.phase === 'guess' || S?.phase === 'reveal';
-  const built = !S ? { el: asking ? h('main.play') : home() } : SCREENS[S.phase]();
+  const built = !S ? { el: asking ? h('main.play') : home() } : screenOf()();
   screen = { key: screenKey(), phase: S?.phase ?? 'home', update: built.update };
   $app.replaceChildren(topbar(), h('div.linkbar', { role: 'status' }), built.el);
   paint();
+  runClock();
   if (moved) scrollTo(0, 0);
   showLink();
 }

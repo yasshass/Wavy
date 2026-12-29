@@ -5,8 +5,8 @@ export const MAX_PLAYERS = 12;
 export const HEADS = 12; // characters to choose from, drawn in public/art.js
 export const MAX_NAME = 16;
 export const MAX_TVS = 3;
-export const MAX_END = 28; // letters at one end of a scale
-export const MAX_OWN_EACH = 6;
+export const MAX_OWN_EACH = 8; // cards one player can add to a game
+const MAX_OWN = 150; // on the whole table, so that its sealed copy stays small
 
 const FORMAT = 1; // grows when saved tables change shape
 // A table whose phones all fell asleep can still be brought back this much later.
@@ -33,9 +33,9 @@ export class Table {
     this.pick = 'mouja'; // the game chosen in the lobby
     this.settings = Object.fromEntries(Object.values(GAMES).map((G) => [G.key, G.defaults()]));
     this.game = null;
-    this.own = []; // scales written by the players: { n, by, a, b }
+    this.own = []; // cards written by the players: { n, by, game, a, b }
     this.nextOwn = 1;
-    this.used = new Set(); // built-in cards this table has already seen
+    this.used = {}; // game -> the numbers of its built-in cards this table has already seen
     this.touched = now();
   }
 
@@ -71,6 +71,7 @@ export class Table {
       }
       known.connected = true;
       this.hostId ??= known.id;
+      this.game?.joined?.();
       return { player: known };
     }
     const name = clean(rawName, MAX_NAME);
@@ -87,6 +88,7 @@ export class Table {
     };
     this.players.set(player.id, player);
     this.hostId ??= player.id;
+    this.game?.joined?.();
     return { player };
   }
 
@@ -136,17 +138,44 @@ export class Table {
     if (this.phase === 'lobby') GAMES[this.pick].configure(this.settings[this.pick], patch);
   }
 
-  /** A scale of their own; nobody else sees it until it comes out. */
+  /** The game everybody will play. */
+  choose(game) {
+    if (this.phase === 'lobby' && Object.hasOwn(GAMES, game ?? '')) this.pick = game;
+  }
+
+  /** A card of their own for the chosen game; nobody else sees it until it comes out. */
   addOwn(id, rawA, rawB) {
-    const [a, b] = [clean(rawA, MAX_END), clean(rawB, MAX_END)];
-    if (this.phase !== 'lobby' || !a || !b || a === b) return;
-    if (this.own.filter((o) => o.by === id).length >= MAX_OWN_EACH) return;
-    if (this.own.some((o) => o.a === a && o.b === b)) return;
-    this.own.push({ n: this.nextOwn++, by: id, a, b });
+    const card = this.phase === 'lobby' ? GAMES[this.pick].own(rawA, rawB) : null;
+    const there = this.ownOf(this.pick);
+    if (!card || this.own.length >= MAX_OWN) return;
+    if (there.filter((o) => o.by === id).length >= MAX_OWN_EACH) return;
+    if (there.some((o) => o.a === card.a && o.b === card.b)) return;
+    this.own.push({ n: this.nextOwn++, by: id, game: this.pick, ...card });
   }
 
   dropOwn(id, n) {
     if (this.phase === 'lobby') this.own = this.own.filter((o) => o.n !== n || o.by !== id);
+  }
+
+  // ---------- cards, for the games ----------
+
+  ownOf(game) {
+    return this.own.filter((o) => o.game === game);
+  }
+
+  /** A card the players wrote is played once. */
+  spend(n) {
+    this.own = this.own.filter((o) => o.n !== n);
+  }
+
+  /** The built-in cards of a game that this table has already seen. */
+  usedBy(game) {
+    return this.used[game] ??= new Set();
+  }
+
+  score(id, points) {
+    const p = this.players.get(id);
+    if (p) p.score = points;
   }
 
   // ---------- flow ----------
@@ -213,6 +242,11 @@ export class Table {
     this.enter('lobby');
   }
 
+  /** The host stops the game before its end. */
+  stop() {
+    if (this.phase !== 'lobby') this.toLobby();
+  }
+
   /** Called every second. Returns true when something changed. */
   tick() {
     const step = this.step;
@@ -235,7 +269,6 @@ export class Table {
       step: this.step,
       settings: this.settings[this.pick],
       lang: this.lang,
-      own: this.own.length,
       remaining: this.deadline ? Math.max(0, this.deadline - this.now()) : null,
       players: [...this.players.values()].filter((p) => !p.left || this.game?.mentions(p.id)).map((p) => ({
         id: p.id, name: p.name, head: p.head, score: p.score, left: p.left,
@@ -246,12 +279,25 @@ export class Table {
 
   /** What one phone is allowed to see. */
   view(id) {
+    if (!this.game) return { t: 'state', you: id, tv: this.tvOn, ...this.common(), ...this.menu(id) };
     return {
       t: 'state',
       you: id,
       tv: this.tvOn,
       ...this.common(),
-      ...(this.game ? this.game.view(id) : { myOwn: this.own.filter((o) => o.by === id).map(({ n, a, b }) => ({ n, a, b })) }),
+      ...this.game.view(id),
+    };
+  }
+
+  /** What there is to choose before the game. */
+  menu(id) {
+    const own = this.ownOf(this.pick);
+    return {
+      games: Object.values(GAMES).map((G) => ({ key: G.key, min: G.minPlayers })),
+      options: GAMES[this.pick].options ?? null,
+      minutes: Math.max(1, GAMES[this.pick].minutes(this.settings[this.pick], this.present().length)),
+      own: own.length,
+      myOwn: own.filter((o) => o.by === id).map(({ n, a, b }) => ({ n, a, b })),
     };
   }
 
@@ -279,7 +325,7 @@ export class Table {
       settings: this.settings,
       own: this.own,
       nextOwn: this.nextOwn,
-      used: [...this.used],
+      used: Object.fromEntries(Object.entries(this.used).map(([k, set]) => [k, [...set]])),
       game: this.game?.save() ?? null,
     };
   }
@@ -296,9 +342,13 @@ export class Table {
     for (const G of Object.values(GAMES)) G.configure(table.settings[G.key], data.settings[G.key] ?? {});
     for (const p of data.players) table.players.set(p.id, { ...p, connected: false, lastSeen: now });
     for (const id of data.tvs) table.tvs.set(id, false);
-    table.used = new Set(data.used);
+    // Tables saved when there was only one game did not say which game a card was for.
+    for (const o of table.own) o.game ??= 'mouja';
+    const used = Array.isArray(data.used) ? { mouja: data.used } : data.used;
+    for (const [k, list] of Object.entries(used)) table.used[k] = new Set(list);
     // Everybody needs a moment to find their place again.
-    if (data.remaining !== null) table.deadline = now + Math.max(data.remaining, 30_000);
+    // Whoever was writing gets a moment to find their words again. Against the clock, a restart is no gift.
+    if (data.remaining !== null) table.deadline = now + Math.max(data.remaining, table.phase === 'turn' ? 5_000 : 30_000);
     if (data.game) {
       table.game = new GAMES[data.pick](table);
       table.game.load(data.game);

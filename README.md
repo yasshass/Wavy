@@ -2,9 +2,17 @@
 
 Party games in Tunisian dialect, for 3 to 12 players. Everyone plays on their own phone, in the browser, with nothing to install. If there is a TV in the room, it joins in.
 
-First game: **عالموجة / 3al Mouja**, a cousin of Wavelength.
+| Game | Players | In one line |
+| --- | --- | --- |
+| عالموجة · 3al Mouja | 3+ | Place everybody's answer on a scale (a cousin of Wavelength) |
+| فيسع فيسع · Fisa3 fisa3 | 4+, in teams | The same words three times: told, in one word, then mimed |
+| ما تقولهاش! · Ma t9oulhech! | 4+, in teams | Make your team say a word without the forbidden ones |
+| شكون ورايا؟ · Chkoun wraya? | 3+ | Everybody sees the card but you: ask yes or no questions |
+| مثل بلا كلام · Mthal bla klem | 3+ | Mime a proverb whose words light up one by one |
 
-## How a round of 3al Mouja works
+The host picks the game in the lobby, and can stop it at any time to go back there.
+
+## 3al Mouja
 
 1. Each player gets a scale (رخيص ↔ غالي) and a secret coloured zone, all at the same time.
 2. Each player types one answer that hints at where their zone is.
@@ -23,7 +31,20 @@ The host chooses 1 to 5 rounds, the themes of the scales, and a timer:
 | بالعقل | 2 min | 40 s per answer | 60 s per answer |
 | فيسع | 1 min | 20 s per answer | 30 s per answer |
 
-Players can add their own scales in the lobby. Those come out early in the game, once each.
+## The four games against the clock
+
+They all go the same way: one player is on stage, presses "go" when ready, and the clock runs. When the time is up, the table reads what was found and can correct mistakes. Then comes the next player.
+
+- **فيسع فيسع.** The teams play the same 12 to 60 words in up to three passes: explain, say one word, mime. A pass ends when every word has been found. The player on stage taps the head of the teammate who found the word. Each word is 1 point for the team.
+- **ما تقولهاش!** The other team sees the word and what may not be said, and holds the horn. A slip loses the card, or also a point if the host wants it so. Each word is 1 point for the team.
+- **شكون ورايا؟** The card says who and doing what. With a TV, it is on the screen, behind the player's back. Without one, the player holds the phone against their forehead. Each half is 1 point.
+- **مثل بلا كلام.** The player mimes a proverb and taps each word that the others say. It lights up on every screen. Small words are lit from the start. A finished proverb is 1 point for the player and 1 for whoever completed it.
+
+In the team games, the last screen also names the players who told and found the most.
+
+## The players' own cards
+
+In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character.
 
 ## The TV
 
@@ -31,7 +52,7 @@ Open the address of the game in the TV's browser. If it shows the phone page, ad
 
 `/tv/test` tells whether a TV is able to play. The TV page is written for browsers as old as Chrome 38, so its files must stay plain: `npm test` checks that.
 
-The TV only shows what everybody may see. It never receives a secret zone before the door opens.
+The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining.
 
 ## Put it online (Render, free)
 
@@ -58,9 +79,10 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 ## Changing things
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`. Both in both scripts.
+- **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js` and `public/tv-turns.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
-- **Rules, points and timers of a game:** `games/`. What every game shares (players, TVs, saving) is in `table.js`.
+- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, and what every game shares (players, TVs, saving) is in `table.js`.
 - **Tests:** `npm test`.
 
 Fonts: Lalezar and Readex Pro (SIL Open Font License, see `public/fonts`). The `.woff` files are for old TVs: they were made from the `.woff2` files, at one fixed weight and without the "overlap" flag that browsers from before 2016 refuse. QR codes: qrcode-generator (MIT).

@@ -48,6 +48,9 @@
   var line = 'stroke="#0b1b33" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
   // One small drawing for each game of the menu.
   var games = {
+    aki: '<rect x="13" y="1" width="38" height="61" rx="9" fill="#0b1b33"/><path d="M18 11H46V51H18Z" fill="#cfeefb"/><path d="M46 38l-8 2 3 5-6 6M18 17l7-2 2-4" fill="none" ' + line + '/><circle cx="26" cy="30" r="5" fill="#fff" ' + line + '/><circle cx="39" cy="29" r="6" fill="#fff" ' + line + '/><circle cx="27" cy="31" r="2" fill="#0b1b33"/><circle cx="38" cy="31" r="2.4" fill="#0b1b33"/><path d="M22 41q5 6 11 1" fill="none" ' + line + '/><circle cx="32" cy="57" r="2.4" fill="#fff"/>',
+    ashra: '<rect x="27" y="40" width="10" height="22" rx="4" fill="#c2541b" ' + line + '/><circle cx="32" cy="24" r="22" fill="#ffc21a" ' + line + '/><path d="M20 17l5-4V35M36 22q0-9 5-9t5 9v4q0 9-5 9t-5-9Z" fill="none" stroke="#0b1b33" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>',
+    sistam: '<path d="M53.2 24.1L61.6 24.9L61.6 35.1L53.2 35.9L51.1 40.8L56.5 47.3L49.3 54.5L42.8 49.1L37.9 51.2L37.1 59.6L26.9 59.6L26.1 51.2L21.2 49.1L14.7 54.5L7.5 47.3L12.9 40.8L10.8 35.9L2.4 35.1L2.4 24.9L10.8 24.1L12.9 19.2L7.5 12.7L14.7 5.5L21.2 10.9L26.1 8.8L26.9 0.4L37.1 0.4L37.9 8.8L42.8 10.9L49.3 5.5L56.5 12.7L51.1 19.2Z" fill="#ffb3cf" ' + line + '/><circle cx="32" cy="30" r="13" fill="#fff" ' + line + '/><path d="M28 27q0-5 4-5t4 4q0 3-4 4v2" fill="none" ' + line + '/><circle cx="32" cy="37" r="2.2" fill="#0b1b33"/>',
     jadda: '<path d="M3 16Q18 8 32 17 46 8 61 16V56Q46 49 32 58 18 49 3 56Z" fill="#d0186a" ' + line + '/><path d="M8 11Q22 4 32 13 42 4 56 11V48Q42 42 32 51 22 42 8 48Z" fill="#fff" ' + line + '/><path d="M32 13V50" ' + line + '/><path d="M15 21q6-2 10 1M15 32q6-2 10 1M39 22q5-3 10-1M39 33q5-3 10-1" fill="none" ' + line + '/>',
     nas: '<path d="M22 4q-5-4 0-8M33 3q-5-4 0-8M44 4q-5-4 0-8" fill="none" ' + line + '/><ellipse cx="32" cy="35" rx="29" ry="24" fill="#fff" ' + line + '/><ellipse cx="32" cy="34" rx="20" ry="15" fill="#ff7a2f" ' + line + '/><circle cx="23" cy="32" r="6.5" fill="#ffc21a" ' + line + '/><circle cx="41" cy="32" r="6.5" fill="#ffc21a" ' + line + '/><circle cx="32" cy="38" r="6.5" fill="#ffc21a" ' + line + '/>',
     chkoun: '<path d="M9 5H55Q61 5 61 11V37Q61 43 55 43H35L20 59V43H9Q3 43 3 37V11Q3 5 9 5Z" fill="#ff7a2f" ' + line + '/><circle cx="21" cy="24" r="9" fill="#fff" ' + line + '/><circle cx="43" cy="24" r="9" fill="#fff" ' + line + '/><circle cx="25" cy="25" r="3.4" fill="#0b1b33"/><circle cx="47" cy="25" r="3.4" fill="#0b1b33"/>',
@@ -70,13 +73,18 @@
     brik: heads[0].art,
     toque: '<path d="M28 68Q4 62 8 40 14 20 36 24 44 4 62 6 82 4 88 24 110 22 113 42 112 62 92 68V104Q60 114 28 104Z" fill="#fff" ' + line + '/><path d="M28 84Q60 94 92 84V104Q60 114 28 104Z" fill="#ffc21a" ' + line + '/><path d="M46 44v20M62 40v26M78 44v20" fill="none" ' + line + '/>',
     cloche: '<circle cx="60" cy="24" r="9" fill="#ffc21a" ' + line + '/><path d="M10 88Q14 32 60 32 106 32 110 88Z" fill="#dfe6ee" ' + line + '/><path d="M28 74Q32 50 52 44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M2 88H118V100Q60 110 2 100Z" fill="#b9c8d8" ' + line + '/>',
-    cap: '<path d="M10 52Q6 22 60 14 114 22 110 52L98 70H22Z" fill="#fff" ' + line + '/><path d="M22 68H98V88H22Z" fill="#1463b8" ' + line + '/><path d="M16 88Q60 78 104 88 96 108 60 108 24 108 16 88Z" fill="#0b1b33" ' + line + '/><circle cx="60" cy="50" r="12" fill="#ffc21a" ' + line + '/>'
+    cap: '<path d="M10 52Q6 22 60 14 114 22 110 52L98 70H22Z" fill="#fff" ' + line + '/><path d="M22 68H98V88H22Z" fill="#1463b8" ' + line + '/><path d="M16 88Q60 78 104 88 96 108 60 108 24 108 16 88Z" fill="#0b1b33" ' + line + '/><circle cx="60" cy="50" r="12" fill="#ffc21a" ' + line + '/>',
+    tej: '<path d="M14 100L6 30 36 58 60 12 84 58 114 30 106 100Z" fill="#ffc21a" ' + line + '/><path d="M14 100H106V84H15Z" fill="#d0186a" ' + line + '/><circle cx="6" cy="28" r="8" fill="#fff" ' + line + '/><circle cx="60" cy="12" r="9" fill="#fff" ' + line + '/><circle cx="114" cy="28" r="8" fill="#fff" ' + line + '/>'
   };
 
   // Where the hat of a chef sits, in parts of the height of a head: most of them are tall, two are flat.
   var flat = { dallaa: 0.24, sardina: 0.2 };
 
+  // How many pieces of each drawing make the body: without the rest, it is somebody seen from behind.
+  var bodies = [2, 4, 6, 7, 2, 3, 1, 4, 3, 2, 3, 3];
+
   window.ART = {
+    behind: function (i) { return heads[i].art.split(/(?=<)/).slice(0, bodies[i]).join(''); },
     brow: function (i) { return flat[heads[i].key] || 0; },
     sign: function (key, cls) { return svg('-2 -8 124 126', 'sign ' + (cls || ''), '', signs[key]); },
     heads: heads,

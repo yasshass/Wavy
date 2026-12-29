@@ -10,6 +10,9 @@ Party games in Tunisian dialect, for 3 to 12 players. Everyone plays on their ow
 | ما تقولهاش! · Ma t9oulhech! | 4+, in teams | Make your team say a word without the forbidden ones |
 | شكون ورايا؟ · Chkoun wraya? | 3+ | Everybody sees the card but you: ask yes or no questions |
 | مثل بلا كلام · Mthal bla klem | 3+ | Mime a proverb whose words light up one by one |
+| أوصف عكي الحاجة · Awsef 3aki el 7aja | 3+ | Everybody describes their own, and one player has to find what it is |
+| من 1 لـ10 · Men 1 l 10 | 3+ | Everybody knows the number but you: guess it from their tastes |
+| شنوّة السيستام؟ · Chnowwa essistam? | 3+ | All the answers follow one secret rule: which one? |
 | قاموس جدّتي · 9amous jaddti | 3+ | Invent a meaning for a word from grandmother's days, then find the true one |
 | كيما الناس الكل · Kima ennes elkoll | 3+ | Do not write what you like, write what everybody is going to write |
 | شكون قالها؟ · Chkoun 9alha? | 4+ | Everybody answers the same question: who wrote what? |
@@ -83,6 +86,18 @@ They all go the same way: one player is on stage, presses "go" when ready, and t
 
 In the team games, the last screen also names the players who told and found the most.
 
+## Everybody knows except one
+
+In each turn one player is the seeker. A secret appears on every phone but theirs, so nobody has to leave the room. The seeker gets two tries, and then hands a crown, worth 1 point, to whoever helped or made them laugh the most.
+
+- **أوصف عكي الحاجة.** The secret is something that everybody has: a phone, ears, a front door. Each player describes their own in a word or two, without naming it or repeating somebody else. The seeker types what it is, in either script and in any usual spelling. If the guess was right in the eyes of the others, one of them can accept it.
+- **من 1 لـ10.** The secret is a number. Each player gets a topic of their own (a breakfast, a place to nap) and writes something they would give that mark. The topic can be changed once, and numbers are refused. After a wrong try the seeker is told "more" or "less".
+- **شنوّة السيستام؟** The secret is a rule, such as "answer as if you were whispering". The seeker asks anybody anything, out loud, with questions on the phone for those who lack ideas. The others tap the head of whoever forgets the rule. To answer, the seeker stops the clock and says the rule, and the others judge. After that comes a choice between four rules.
+
+**Points:** 3 for the seeker on the first try and 2 on the second. Each player who gave a word (or never slipped, in the last game) gets 1 when the secret is found. In من 1 لـ10, being off by one at the end is 1 point.
+
+The host chooses the number of turns for each player and the time of a turn. **With a TV**, the secret stands behind the back of the seeker, as big as the screen: the thing with its big eyes, the number on its balcony, or the rule with a counter of mistakes. It appears there only after the seeker has said they have turned around. **Without one**, it is on the phones, and so are the counters.
+
 ## The small games: write, then vote
 
 They all go the same way: everybody writes at the same time, everybody votes at the same time, then what was written is unveiled one by one. When the time is up, what has been typed so far is sent by itself.
@@ -98,7 +113,7 @@ The host chooses the number of rounds (not in the last one, where everybody has 
 
 ## The players' own cards
 
-In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, old words, questions. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character.
+In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule.
 
 ## The TV
 
@@ -106,7 +121,7 @@ Open the address of the game in the TV's browser. If it shows the phone page, ad
 
 `/tv/test` tells whether a TV is able to play. The TV page is written for browsers as old as Chrome 38, so its files must stay plain: `npm test` checks that.
 
-The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled.
+The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
 
 ## Put it online (Render, free)
 
@@ -134,9 +149,9 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
 - **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js` and `public/tv-soiree.js`. All in both scripts.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js` and `public/tv-soiree.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
-- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
+- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
 - **The soirée:** `soiree/`. The menu and its suggestions are in `menu.js`, the chef's cards in `cards.js`, the points in `points.js`, and the order of an evening in `evening.js`.
 - **Tests:** `npm test`.
 

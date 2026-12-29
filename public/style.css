@@ -624,6 +624,48 @@ button.cell:disabled{cursor:default}
 .plate2>.num{position:absolute;inset-inline-end:3%;top:4%;min-width:40px;padding:3px 7px;border:var(--edge);border-radius:14px;background:#fff;font:21px/1.2 var(--display)}
 .plate2[aria-pressed=true]{border-color:var(--boug);box-shadow:inset 0 0 0 7px #fff,0 0 0 4px var(--boug)}
 
+/* ---- everybody knows except one ---- */
+.tip.turn{font:25px/1.25 var(--display);margin-top:16px}
+.hunt{gap:12px}
+.secret{min-height:0;padding:10px 12px 13px}
+.secret p{font-weight:600}
+.secret .num{font-size:clamp(58px,17vw,76px);line-height:.95}
+.secret .num small{font-size:.42em}
+.hunt>.by{text-align:center}
+.rule strong{font-size:clamp(23px,7.4vw,31px)}
+.rule .example{margin-top:8px;padding-top:8px;border-top:3px dashed var(--ink);font-weight:500;line-height:1.45}
+.rule .example b{display:block;font-weight:700}
+.found{flex:1;display:grid;align-content:center;gap:12px}
+.hints{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+.hints li{display:flex;align-items:center;gap:7px;max-width:100%;padding:3px 13px;padding-inline-start:6px;border:var(--edge);border-radius:17px;background:var(--sun);color:var(--ink);line-height:1.3}
+.hints .head{width:34px;height:34px}
+.hints b{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.hints small{display:block;font-weight:500;line-height:1.35}
+.hints .wait{padding:0;border:0;background:none;opacity:.4}
+.numbers.ten{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.ten button{min-height:52px;font-size:27px}
+.ten :disabled{background:#e4e9f0;border-color:var(--line);color:#9aa7b8;cursor:default}
+.topic{text-align:center}
+.verdictbox{display:grid;gap:8px}
+.hunt .dock>.hint{margin:-4px 0}
+.suggest{display:grid;gap:9px;margin:auto 0;padding:14px;border:var(--edge);border-radius:20px;background:var(--sky);text-align:center}
+.suggest p{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600}
+.suggest .head{width:42px;height:42px}
+.suggest strong{font:400 29px/1.2 var(--display);text-wrap:balance}
+.suggest .second{margin:0 0 3px}
+.picks~.suggest{padding:9px 12px;gap:6px}.picks~.suggest strong{font-size:21px}
+.slips{gap:8px;margin-top:7px}
+.slips button{position:relative;flex:0 1 80px;max-width:92px;padding:6px 2px 4px;border:var(--edge);color:var(--ink)}
+.slips .head{width:50px;height:50px}
+.slips small{font-size:13px}
+.slips .num{position:absolute;inset-inline-end:-7px;top:-9px;min-width:27px;padding:0 6px;border:var(--edge);border-radius:14px;background:#c01d25;color:#fff;font:19px/1.25 var(--display)}
+.slips [aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px var(--ink)}
+.caught .whose .ask{font-size:31px}
+.caught .crowning{margin:2px 0 6px}
+.gains{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px}
+.gains li{display:flex;align-items:center;gap:4px;font:25px/1 var(--display)}
+.gains .head{width:36px;height:36px}
+
 dialog{width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:var(--edge);border-radius:24px;background:#fff;color:var(--ink);overflow:auto}
 dialog::backdrop{background:#0b1b33b8}
 .sheet{display:grid;gap:14px;padding:22px 18px 16px}
@@ -632,7 +674,7 @@ dialog::backdrop{background:#0b1b33b8}
 .sheet li{display:grid;grid-template-columns:38px 1fr;gap:12px;counter-increment:n}
 .sheet li::before{content:counter(n);display:grid;place-items:center;height:38px;border:var(--edge);border-radius:12px;background:var(--sun);font:22px/1 var(--display)}
 
-@media (max-width:350px){.adders.three{gap:5px}.three .small{font-size:14px;padding:4px 2px}.left2 b{font-size:17px}.left2 span{padding:2px 7px}.results small{display:none}.results li{grid-template-columns:auto minmax(0,1fr) 1.9em}.top button{padding:0 8px;font-size:15px}.round{font-size:17px}}
+@media (max-width:350px){summary b{font-size:20px}summary .sum{min-width:min-content}.game header{flex-wrap:wrap}.game header h2{flex:1 0 60%}.game header .plain{padding:0}.adders.three{gap:5px}.three .small{font-size:14px;padding:4px 2px}.left2 b{font-size:17px}.left2 span{padding:2px 7px}.results small{display:none}.results li{grid-template-columns:auto minmax(0,1fr) 1.9em}.top button{padding:0 8px;font-size:15px}.round{font-size:17px}}
 /* Short screens: the door, the answer and the button always fit; the rest gets smaller. */
 @media (max-height:720px){
   .hello{width:27vh}.logo{font-size:min(14vw,56px)}
@@ -649,4 +691,5 @@ dialog::backdrop{background:#0b1b33b8}
   .stage .dial{width:min(100%,56vh);margin:auto}.main{min-height:54px;font-size:24px}.hello{width:32vh}}
 @media (max-height:720px){.near{font-size:25px}.told li{padding:6px 11px;font-size:16px}.told,.picks,.wholist{gap:7px}.picks button{min-height:50px;font-size:16px}.wholist button{min-height:48px;font-size:16px}.slot,.slot .head{width:36px;height:36px}.who2 .head{width:46px;height:46px}.unveil .verdict h1{font-size:25px}.whose .head{width:42px;height:42px}}
 @media (max-height:600px){.tiles{grid-auto-rows:minmax(54px,1fr);gap:8px}.tiles.many3{grid-auto-rows:minmax(44px,1fr)}.near{font-size:22px}.faces button{flex-basis:46px}.faces .head{width:30px;height:30px}.faces small{font-size:11px}.threeform textarea{font-size:16px;line-height:1.3}.threeform{gap:7px}.plate2.big{min-height:104px}.plate2.big b{font-size:28px}}
+@media (max-height:720px){.hunt,.caught{gap:9px}.secret{padding:6px 10px 9px}.secret strong{font-size:34px}.secret .num{font-size:54px}.rule strong{font-size:23px}.rule .example{margin-top:5px;padding-top:5px;font-size:15px}.ten button{min-height:46px;font-size:24px}.ten{gap:6px}.suggest strong{font-size:24px}.hints b{font-size:16px}.hints .head{width:28px;height:28px}.hints{gap:6px}.slips .head{width:40px;height:40px}.slips button{flex-basis:70px}.tip.turn{font-size:21px;margin-top:10px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}.rain{display:none}}

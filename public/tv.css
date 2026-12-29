@@ -267,3 +267,39 @@ div.entry{width:522px}
 .still,.still .eaters span{transition:none}
 .worth{position:absolute;right:3%;top:3%;min-width:60px;padding:0 10px;border:5px solid #0b1b33;border-radius:18px;background:#d0186a;color:#fff;text-align:center;font:38px/46px Lalezar,sans-serif;opacity:0;transition:opacity .3s}
 .full .worth{opacity:1}
+
+/* ---- everybody knows except one ---- */
+.turning{-webkit-animation:turning 2.4s ease-in-out infinite;animation:turning 2.4s ease-in-out infinite}
+@-webkit-keyframes turning{0%,55%,100%{-webkit-transform:none}25%{-webkit-transform:rotate(-9deg) scaleX(.55)}40%{-webkit-transform:rotate(-9deg) scaleX(-.9)}}
+@keyframes turning{0%,55%,100%{transform:none}25%{transform:rotate(-9deg) scaleX(.55)}40%{transform:rotate(-9deg) scaleX(-.9)}}
+.wobble,.wobble2{-webkit-animation:wobble 2.6s ease-in-out infinite alternate;animation:wobble 2.6s ease-in-out infinite alternate}
+.wobble2{-webkit-transform-origin:220px 290px;transform-origin:220px 290px}
+@-webkit-keyframes wobble{from{-webkit-transform:rotate(-1.6deg)}to{-webkit-transform:rotate(1.8deg)}}
+@keyframes wobble{from{transform:rotate(-1.6deg)}to{transform:rotate(1.8deg)}}
+.wobble .big{color:#0b1b33;overflow-wrap:break-word;word-wrap:break-word}
+.hintbox{position:absolute;top:0;display:flex;align-items:center}
+.hintbox .says{max-width:100%;padding:4px 16px;line-height:1.2;overflow:hidden;word-wrap:break-word}
+[dir=rtl] .hintbox{justify-content:flex-end}[dir=rtl] .hintbox.right{justify-content:flex-start}
+[dir=ltr] .hintbox{justify-content:flex-start}[dir=ltr] .hintbox.right{justify-content:flex-end}
+.hintbox p{line-height:1.2;text-align:center}
+.hintbox b{font-weight:400}
+.hintbox small{display:block;font-size:.58em;font-weight:600;line-height:1.2}
+.ruleboard{display:flex;align-items:center;justify-content:center;padding:8px 24px;text-align:center}
+.ruleboard>div{width:100%}
+.ruleboard .example{margin-top:10px;padding-top:10px;border-top:5px dashed #0b1b33;line-height:1.35}
+.flap{position:relative;margin:4px 35px 0;height:170px;border:6px solid #0b1b33;border-radius:22px;background:#0b1b33;color:#ffc21a;text-align:center;font:140px/160px Lalezar,sans-serif}
+.flap::after{content:'';position:absolute;left:0;right:0;top:76px;height:5px;background:#33455f}
+.flap.flip{-webkit-animation:pop .5s both;animation:pop .5s both}
+.slipping{text-align:center}
+.slipping span{position:relative;margin:0 0 10px}
+.badge{position:absolute;right:-2px;top:-10px;z-index:1;min-width:40px;padding:0 8px;border:4px solid #0b1b33;border-radius:20px;background:#d8232a;color:#fff;text-align:center;font:30px/36px Lalezar,sans-serif}
+.hush{padding-top:40px;background:#ffc21a;color:#0b1b33;border-top:7px solid #0b1b33}
+#horn .head{display:inline-block;vertical-align:middle;margin:0 14px}
+#horn.low{top:590px;height:130px;padding:10px 60px;border-bottom:0}
+.gainers{font-size:0}
+.gainer{display:inline-block;position:relative;vertical-align:top;margin:0 9px;padding-top:22px;white-space:nowrap}
+.gainer .head{display:inline-block;vertical-align:middle}
+.gainer b{display:inline-block;vertical-align:middle;margin:0 5px;font-family:Lalezar,sans-serif;font-weight:400;line-height:1}
+.tej{position:absolute;top:-16px;z-index:1}
+[dir=rtl] .tej{right:10px}[dir=ltr] .tej{left:10px}
+.tej svg{width:100%;height:100%;overflow:visible}

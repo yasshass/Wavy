@@ -53,6 +53,13 @@ function sameWord(x, y, careful) {
   return /^[aoi]/.test(x) === /^[aoi]/.test(y);
 }
 
+/** Does this text give the name away: is one of the words of the name in it? */
+export function gives(text, name) {
+  const words = heard(text);
+  return sameAnswer(text, name)
+    || heard(name).some((n) => n.length > 1 && words.some((w) => (arabic(text) === arabic(name) ? near(w, n) : w === n) || (bones(n).length > 2 && bones(w) === bones(n))));
+}
+
 /** Nearly the same sentence: most of the words that count are in both. */
 export function sameIdea(a, b) {
   const [x, y] = [a, b].map((text) => [...new Set(heard(text))]);

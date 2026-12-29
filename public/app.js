@@ -4,6 +4,7 @@ import { h, said, art, headOf, hostArt, plus } from './ui.js';
 import { turnScreens } from './turns.js';
 import { wallScreens } from './serr.js';
 import { penScreens } from './pen.js';
+import { exceptScreens } from './except.js';
 import { soireeScreens } from './soiree.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
@@ -311,7 +312,7 @@ function runClock() {
   const el = document.querySelector('.clock');
   if (!el || deadline === null) return;
   const left = Math.max(0, deadline - Date.now());
-  el.dataset.full ??= S?.phase === 'turn' ? S.seconds * 1000 : left;
+  el.dataset.full ??= ['turn', 'hunt'].includes(S?.phase) ? S.seconds * 1000 : left;
   el.firstChild.style.transform = `scaleX(${Math.min(1, left / Math.max(1, el.dataset.full))})`;
   el.lastChild.textContent = Math.ceil(left / 1000);
   el.classList.toggle('hurry', left < 10_000);
@@ -520,6 +521,9 @@ const OWN = {
   mamnou3: { title: 'ownWords', add: 'addCard', fields: { ownSecret: 28, ownNo: 100 }, tall: true },
   wraya: { title: 'ownCards', add: 'addCard', fields: { ownWho: 28, ownDoes: 28 } },
   mathal: { title: 'ownProverbs', add: 'addCard', fields: { ownProverb: 60 }, sub: 'ownMathalSub' },
+  aki: { title: 'ownThings', add: 'addCard', fields: { ownThing: 28 }, sub: 'ownThingSub' },
+  ashra: { title: 'ownTopics', add: 'addCard', fields: { ownTopic: 40 } },
+  sistam: { title: 'ownSystems', add: 'addCard', fields: { ownSystem: 50 }, sub: 'ownSystemSub' },
   jadda: { title: 'ownWords', add: 'addCard', fields: { ownOld: 24, ownMeans: 60 }, tall: true, sub: 'ownJaddaSub' },
   nas: { title: 'ownAsks', add: 'addCard', fields: { ownAsk: 60 } },
   chkoun: { title: 'ownAsks', add: 'addCard', fields: { ownSoul: 60 } },
@@ -926,11 +930,15 @@ const pens = penScreens({
   state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
   send, player, amHost, hostFoot, nextStep, clock, waitList, lateScreen, calm, cardOf: (...x) => evenings.cardOf(...x), refresh: () => render(),
 });
+const secrets = exceptScreens({
+  state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
+  send, player, amHost, clock, lateScreen, cardOf: (...x) => evenings.cardOf(...x), refresh: () => render(),
+});
 const evenings = soireeScreens({
   state: () => S, drafts: () => drafts, send, player, amHost, dialog, watch, hostFoot, nextStep, ranking, rain,
   choice, settingsRows, how: howDialog, store, toast, refresh: () => render(),
 });
-const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...pens.screens, ...evenings.screens };
+const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...pens.screens, ...secrets.screens, ...evenings.screens };
 const screenOf = () => (S.teams && turns.teamScreens[S.phase]) || SCREENS[S.phase];
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
@@ -941,7 +949,7 @@ function screenKey() {
   if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
   if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
   if (S.phase === 'lobby') parts.push(S.mode, S.mode === 'soiree' ? drafts.ownGame : S.pick);
-  parts.push(turns.key(), walls.key(), pens.key(), evenings.key());
+  parts.push(turns.key(), walls.key(), pens.key(), secrets.key(), evenings.key());
   return parts.join(' ');
 }
 
@@ -951,7 +959,7 @@ function paint() {
   const { body } = document;
   const { phase } = screen;
   body.dataset.phase = phase;
-  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : pens.screens[phase] ? pens.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : pens.screens[phase] ? pens.ground() : secrets.screens[phase] ? secrets.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 

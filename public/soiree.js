@@ -1,6 +1,6 @@
 // The phone screens of a soirée: the menu the host composes, then between two games the chef
 // who chooses, the dish that is served, and the ranking. See soiree/evening.js on the server.
-import { t, isolate } from './i18n.js';
+import { t, has, isolate } from './i18n.js';
 import { h, said, art, headOf } from './ui.js';
 
 const PHASES = ['chef', 'dish', 'tally', 'end'];
@@ -169,7 +169,12 @@ export function soireeScreens(app) {
     hat.style.marginTop = `${100 * window.ART.brow(p.head)}px`;
     return h('span.chefhead', hat, headOf(p, 'huge'));
   }
-  const effect = (c) => (c.card ? h(`span.effect${c.risk ? '.risk' : ''}`, h('b', t(`c_${c.card}`)), h('small', t(`c_${c.card}Is`)), ' ', c.risk ? h('small', t('payoff')) : null) : null);
+  /** The words of a card. It speaks to the chef on their own phone, and about the chef on the others. */
+  function cardText(card, chefId, end = '') {
+    const about = `they_${card}${end}`;
+    return t(chefId !== state().you && has(about) ? about : `c_${card}${end}`);
+  }
+  const effect = (c, chefId = state().you) => (c.card ? h(`span.effect${c.risk ? '.risk' : ''}`, h('b', cardText(c.card, chefId)), h('small', cardText(c.card, chefId, 'Is')), ' ', c.risk ? h('small', t('payoff')) : null) : null);
   const evening = () => state().evening;
   const standing = (gains) => ranking((p) => evening().points[p.id] ?? 0, (p) => gains?.[p.id]);
   const nth = () => h('p.by', t('gameNo', { n: Math.min(evening().no + 1, evening().of), of: evening().of }));
@@ -228,7 +233,7 @@ export function soireeScreens(app) {
       h('div.platter', gameArt(now.game), sign('cloche')),
       h('h1.ask', t(now.game)), h('p.tip', t(`${now.game}Sub`)),
       h('p.onTable', now.last ? h('b', t('sweet')) : null, h('b', t('onTable', { n: now.value })), h('span', lasting(now.minutes))),
-      p ? h('div.fromchef', headOf(p), h('span', said('b', t('fromChef', { name: p.name })), now.stakes ? h('small', t('stakesSub')) : null), effect(now)) : null,
+      p ? h('div.fromchef', headOf(p), h('span', said('b', t('fromChef', { name: p.name })), now.stakes ? h('small', t('stakesSub')) : null), effect(now, now.chef)) : null,
       h('button.plain', { type: 'button', onclick: how }, t('how'))), foot);
     if (!drafts().lifted) setTimeout(() => el.classList.add('lifted'), 500); else el.classList.add('lifted');
     drafts().lifted = true;
@@ -244,8 +249,8 @@ export function soireeScreens(app) {
 
   // ---------- the ranking of the evening ----------
 
-  function noteLine({ card, stakes, base, points }) {
-    const what = isolate([card && t(`c_${card}`), stakes && t('bigGame')].filter(Boolean).join(' + '));
+  function noteLine({ chef: chefId, card, stakes, base, points }) {
+    const what = isolate([card && cardText(card, chefId), stakes && t('bigGame')].filter(Boolean).join(' + '));
     const n = points - base;
     return h('p.banner', t(n ? 'cardGave' : 'cardNone', { card: what, n: `${n > 0 ? '+' : '\u2212'}${Math.abs(n)}` }));
   }
@@ -290,7 +295,7 @@ export function soireeScreens(app) {
     /** The chef's card, where it matters during a game. */
     cardOf(id, ...cards) {
       const now = state().evening?.now;
-      return now && now.chef === id && cards.includes(now.card) ? h('p.banner', `${t(`c_${now.card}`)} ${t(`c_${now.card}Is`)}`) : null;
+      return now && now.chef === id && cards.includes(now.card) ? h('p.banner', `${cardText(now.card, id)} ${cardText(now.card, id, 'Is')}`) : null;
     },
     key() {
       const s = state();

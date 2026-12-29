@@ -32,6 +32,16 @@ test('every text the phone app asks for exists', () => {
   for (const key of asked) assert.ok(STRINGS[key], key);
 });
 
+test('a card of the chef never says "you" to the others', () => {
+  for (const card of ['da3wa', 'marqa', 'barred', 'for9a', 'kar', 'kelma', 'cap', 'ma3en']) {
+    for (const key of [card, `${card}Is`]) {
+      const [ar, lt] = STRINGS[`they_${key}`] ?? STRINGS[`c_${key}`];
+      assert.ok(!/إنتي|عليك|ورك|ذوقك|جوابك|تخسر|^ما تطيحش/.test(ar), ar);
+      assert.ok(!/\b(enti|3lik|dourek|dhou9ek|jwebek|te5ser)\b|^Ma tti7ech/i.test(lt), lt);
+    }
+  }
+});
+
 test('every game has its name, its rules, its choices and its drawing', () => {
   const window = {};
   new Function('window', read('art.js'))(window);

@@ -11,7 +11,25 @@ Party games in Tunisian dialect, for 3 to 12 players. Everyone plays on their ow
 | شكون ورايا؟ · Chkoun wraya? | 3+ | Everybody sees the card but you: ask yes or no questions |
 | مثل بلا كلام · Mthal bla klem | 3+ | Mime a proverb whose words light up one by one |
 
-The host picks the game in the lobby, and can stop it at any time to go back there.
+The host picks one game in the lobby, or composes a whole soirée out of several. Either can be stopped at any time.
+
+## السهرة · The soirée
+
+Several games one after the other, with one ranking. It takes 3 players or more. The host starts from a suggested menu of 45, 90 or 120 minutes, changes it, and can keep their own menu on their phone. The lobby shows about how long it will last, how much each dish weighs, and whether everybody gets the same number of turns.
+
+**The menu is made of dishes:**
+
+- **قصعة**: one full game, with its own length or its own settings, and its own value in points.
+- **صحن تونسي**: a pool of games. At each turn another player is the chef, gets three cards on their phone, and picks what everybody plays next.
+- The last dish can be **التحلية**: it counts one and a half times.
+
+**The chef.** The first is drawn at random. After that, among those who have chosen the least, the last in the ranking goes first. Each chef also decides what the game is worth: everybody gets a small hand of 100, 50 and 20, and each value is played once. Those who choose only once find the values written on the cards. The host can switch two extras on or off for each pool: the cards that help or hinder the chef (more time, half the time, a one-word answer, making the teams…), which are on at first, and the higher stakes, where the chef's distance to the average counts double, which are off at first.
+
+**Points.** The best player of a game takes its whole value, and the others lose as much as they are behind. In the team games, each player gets the result of the team and up to 20% more for what they did themselves. A risky card pays one and a half times to a chef who does at least as well as the average. A chef can never lose points already won.
+
+**During the evening** the host can add, shorten or drop what has not been served, stop a game with or without its points, or close the kitchen. A latecomer starts with as many points as the last player. After a restart, the evening goes on from the phones like any game.
+
+**With a TV**, the screen announces the chef and the next game, and the louages race to the couscous after each game. It never shows the chef's cards.
 
 ## 3al Mouja
 
@@ -96,9 +114,10 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
 - **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js` and `public/tv-serr.js`. All in both scripts.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js` and `public/tv-soiree.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
 - **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, and what every game shares (players, TVs, saving) is in `table.js`.
+- **The soirée:** `soiree/`. The menu and its suggestions are in `menu.js`, the chef's cards in `cards.js`, the points in `points.js`, and the order of an evening in `evening.js`.
 - **Tests:** `npm test`.
 
 Fonts: Lalezar and Readex Pro (SIL Open Font License, see `public/fonts`). The `.woff` files are for old TVs: they were made from the `.woff2` files, at one fixed weight and without the "overlap" flag that browsers from before 2016 refuse. QR codes: qrcode-generator (MIT).

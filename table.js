@@ -382,7 +382,7 @@ export class Table {
 
   /** What there is to choose before a game, or before and during a soirée. */
   choices(id) {
-    const v = { games: Object.values(GAMES).map((G) => ({ key: G.key, min: G.minPlayers, options: G.options ?? null })) };
+    const v = { games: Object.values(GAMES).map((G) => ({ key: G.key, min: G.minPlayers, light: Boolean(G.light), options: G.options ?? null })) };
     if (this.mode === 'soiree') v.menu = this.menu.view();
     if (this.phase !== 'lobby') return v;
     const own = {};

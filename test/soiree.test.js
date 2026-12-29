@@ -20,6 +20,7 @@ function table(n, dishes) {
 }
 const pool = (more) => ({ kind: 'pool', games: ['mouja'], turns: 3, ...more });
 const full = (more) => ({ kind: 'full', game: 'mouja', ...more });
+const bites = (more) => ({ kind: 'bites', turns: 3, ...more });
 const start = (...args) => { const t = table(...args); t.room.start(); return t; };
 const rows = (room) => room.view(room.hostId).menu.rows;
 
@@ -486,6 +487,133 @@ test('an evening goes on after a restart, in any phase, and the copy stays small
   for (let i = 0; i < 3; i++) old.join(sid(i), `P${i}`);
   const { mode, menu, evening, ...save } = old.save();
   assert.equal(Table.load(save).view('p1').mode, 'game');
+});
+
+test('the small games follow one another, and the ranking waits for the last of them', () => {
+  const { room, ids } = start(5, [bites({ each: 50 }), full()]);
+  const [row] = rows(room);
+  assert.deepEqual([row.kind, row.value, row.last], ['bites', 150, false]);
+  assert.ok(row.games.every((g) => GAMES[g].light) && row.minutes >= 5 && row.minutes <= 15, String(row.minutes));
+  const seen = [];
+  for (const n of [1, 2, 3]) {
+    const v = room.view(ids[1]);
+    assert.deepEqual([v.phase, v.evening.now.bite, v.evening.now.value, v.evening.no], ['dish', { n, of: 3, total: 150 }, 50, n - 1]);
+    assert.equal(v.evening.now.chef, null);
+    assert.equal(room.pick, v.evening.now.game);
+    seen.push(v.evening.now.game);
+    room.next();
+    assert.equal(room.phase, 'write');
+    finish(room, { [ids[0]]: 4, [ids[n]]: 2 });
+  }
+  assert.equal(new Set(seen).size, 3, 'three different ones');
+  assert.equal(room.phase, 'tally');
+  const { evening } = room.view(ids[0]);
+  assert.equal(evening.gains[ids[0]], 150, 'the winner of all three takes everything');
+  assert.deepEqual(evening.gains, evening.points);
+  assert.equal(room.evening.log.length, 3);
+  room.next();
+  assert.deepEqual([room.phase, room.evening.now.game], ['dish', 'mouja']);
+  room.next();
+  finish(room, { [ids[2]]: 5 });
+  assert.equal(room.view(ids[0]).evening.gains[ids[0]] < 150, true, 'the next ranking starts from nothing again');
+});
+
+test('a small game can be skipped or stopped, and what was won before it stays', () => {
+  const { room, ids } = start(4, [bites(), full()]);
+  room.act(ids[0], { t: 'play', do: 'refuse' });
+  assert.deepEqual([room.phase, room.evening.now.game === undefined, room.view(ids[0]).evening.now.bite.n], ['dish', false, 2]);
+  room.next();
+  finish(room, { [ids[2]]: 3 });
+  assert.equal(room.phase, 'dish', 'no ranking yet');
+  room.next();
+  room.stop('skip');
+  assert.equal(room.phase, 'tally', 'the last one was stopped: the ranking shows the others');
+  assert.equal(room.view(ids[0]).evening.gains[ids[2]], 20);
+  room.next();
+  assert.equal(room.evening.now.game, 'mouja');
+
+  const none = start(4, [bites({ turns: 2 }), full()]).room;
+  none.act(none.hostId, { t: 'play', do: 'refuse' });
+  none.act(none.hostId, { t: 'play', do: 'refuse' });
+  assert.deepEqual([none.phase, none.evening.now.game], ['dish', 'mouja'], 'nobody won anything: no ranking to show');
+});
+
+test('the small games suit the people, the level and what the host picked', () => {
+  const { room } = start(3, [bites({ games: ['chkoun', 'nas'], turns: 4, level: 'friends', each: 30 })]);
+  for (let n = 1; n <= 4; n++) {
+    assert.equal(room.evening.now.game, 'nas', 'three people are too few to guess who said it');
+    room.next();
+    assert.equal(room.game.settings.level, 'friends');
+    finish(room, { [room.hostId]: 1 });
+  }
+  assert.equal(room.settings.nas.level, 'family', 'the settings of a single game are left alone');
+  const { room: big } = start(12, [bites({ games: ['kethba', 'nas'] })]);
+  assert.equal(big.evening.now.game, 'nas', 'twelve times three stories is no break');
+  const { room: only } = start(12, [bites({ games: ['kethba'] })]);
+  assert.equal(only.evening.now.game, 'kethba', 'unless the host wants nothing else');
+});
+
+test('the host changes the small games on the way, and nothing sent by hand is trusted', () => {
+  const { room, ids } = start(4, [bites({ games: ['nas'] }), full()]);
+  const [{ id }] = rows(room);
+  room.cook({ do: 'set', id, games: ['jadda'] });
+  assert.deepEqual([room.evening.now.game, room.pick], ['jadda', 'jadda']);
+  room.cook({ do: 'set', id, each: 50 });
+  assert.equal(room.view(ids[0]).evening.now.value, 50);
+  room.next();
+  room.cook({ do: 'drop', id });
+  assert.equal(room.menu.dishes.length, 2, 'not in the middle of a game');
+  finish(room);
+  room.cook({ do: 'set', id, turns: 0 });
+  assert.equal(rows(room)[0].turns, 2, 'the one being announced stays');
+  room.next();
+  finish(room, { [ids[0]]: 1 });
+  assert.equal(room.phase, 'tally');
+
+  const { room: other } = table(4, [bites({ games: ['mouja', '__proto__'], turns: 1e9, each: 1e9, level: 'x', id: 5, evil: 1 }), bites({ games: ['nas'], turns: 2, each: 10, level: 'friends', last: true })]);
+  const [a, b] = other.menu.dishes;
+  assert.deepEqual(a, { id: a.id, kind: 'bites', games: ['jadda', 'nas', 'chkoun', 'kethba'], turns: 4, each: 20, level: 'family', last: false });
+  assert.deepEqual([b.games, b.turns, b.each, b.level, b.last], [['nas'], 2, 10, 'friends', true]);
+  assert.equal(rows(other)[1].value, 30, 'the last dish is worth half as much again');
+});
+
+test('small games survive a restart, also in an evening that began before there were any', () => {
+  const seal = createSeal('k');
+  let { room, ids } = start(12, [bites({ turns: 4 }), full()]);
+  const again = () => {
+    const text = seal.seal(room.save());
+    assert.ok(text.length < MAX_SAVE);
+    const back = Table.load(seal.open(text), { now: () => 0 });
+    for (const id of ids) back.setConnected(id, true);
+    for (const id of ids) assert.deepEqual({ ...back.view(id), remaining: 0 }, { ...room.view(id), remaining: 0 }, room.phase);
+    room = back;
+  };
+  for (let n = 0; n < 4; n++) {
+    again();
+    room.next();
+    again();
+    finish(room, { [ids[n]]: 3 });
+  }
+  again();
+  assert.equal(room.phase, 'tally');
+  ids.forEach((id, i) => assert.equal(room.evening.gains[id] >= 20, i < 4, `${i}: ${room.evening.gains[id]}`));
+
+  const { room: old } = start(4, [full(), full()]);
+  const save = JSON.parse(JSON.stringify(old.save()));
+  delete save.evening.tray;
+  for (const G of Object.values(GAMES)) if (G.light) delete save.settings[G.key];
+  const back = Table.load(save, { now: () => 0 });
+  for (const p of back.present()) back.setConnected(p.id, true);
+  back.cook({ do: 'add', kind: 'bites' });
+  for (let n = 0; n < 2; n++) {
+    back.next();
+    finish(back, { [back.hostId]: 1 });
+    assert.equal(back.phase, 'tally');
+    back.next();
+  }
+  assert.deepEqual([back.phase, back.view(back.hostId).evening.now.bite?.n], ['dish', 1]);
+  back.next();
+  assert.equal(back.phase, 'write');
 });
 
 test('a single game is played as before', () => {

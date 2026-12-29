@@ -3,6 +3,7 @@ import { createDial, svg } from './dial.js';
 import { h, said, art, headOf, hostArt, plus } from './ui.js';
 import { turnScreens } from './turns.js';
 import { wallScreens } from './serr.js';
+import { penScreens } from './pen.js';
 import { soireeScreens } from './soiree.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
@@ -213,7 +214,7 @@ function topbar() {
   if (!S) return h('header.top', h('span'), langButton());
   return h('header.top.in',
     h('button.code', { type: 'button', onclick: inviteDialog, 'aria-label': `${t('code')} ${S.code}` }, h('bdi', S.code)),
-    S.round ? h('span.round', t('round', { n: S.round, total: S.rounds })) : h('span'),
+    S.round ? h('span.round', t(S.pick === 'kethba' ? 'tellNo' : 'round', { n: S.round, total: S.rounds })) : h('span'),
     h('span.top-end', langButton(), h('button.exit', { type: 'button', 'aria-label': t('leave'), onclick: leaveDialog }, '×')));
 }
 
@@ -464,9 +465,13 @@ function whoseSettings(el) {
   el.textContent = amHost() ? '' : t('settingsOf', { name: player(S.host).name });
 }
 
+const PEN_GAMES = ['jadda', 'nas', 'chkoun', 'kethba'];
+/** The games where each player has a turn against the clock. */
+const clockGame = (key) => !['mouja', 'serr', ...PEN_GAMES].includes(key);
+
 /** How the options of a game are called. */
 const optionName = (game, k) => {
-  if (k === 'rounds') return game === 'serr' || game === 'mouja' ? 'rounds' : 'turnsEach';
+  if (k === 'rounds') return clockGame(game) ? 'turnsEach' : 'rounds';
   return k === 'seconds' && game === 'serr' ? 'sideSeconds' : k;
 };
 const optionLabel = (k, v) => (typeof v === 'boolean' ? t(`${k}_${v}`) : typeof v === 'string' ? t(v) : k === 'seconds' && !v ? t('off') : String(v));
@@ -498,9 +503,8 @@ function settingsBox() {
     el: box.el,
     update() {
       const s = S.settings;
-      box.say(S.pick === 'mouja' ? `${t('roundsIs', { n: s.rounds })} · ${t(s.timer)}`
-        : S.pick === 'serr' ? `${t('roundsIs', { n: s.rounds })} · ${t('wordsIs', { n: s.words })}`
-          : `${s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds })} · ${t('secondsIs', { n: s.seconds })}`);
+      box.say((clockGame(S.pick) ? [s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds }), t('secondsIs', { n: s.seconds })]
+        : [s.rounds && t('roundsIs', { n: s.rounds }), s.words ? t('wordsIs', { n: s.words }) : t(s.timer), s.level === 'friends' && t('friends')]).filter(Boolean).join(' · '));
       whoseSettings(whose);
       if (paceIs) paceIs.textContent = t(`${s.pace}Is`);
       for (const row of rows) row.set(row.value(s), amHost());
@@ -513,9 +517,13 @@ const OWN = {
   mouja: { title: 'ownScales', add: 'add', fields: { endA: 28, endB: 28 }, line: true },
   serr: { title: 'ownWords', add: 'addCard', fields: { ownShutter: 14 } },
   fisa3: { title: 'ownWords', add: 'addCard', fields: { ownWord: 28 } },
-  mamnou3: { title: 'ownWords', add: 'addCard', fields: { ownSecret: 28, ownNo: 100 } },
+  mamnou3: { title: 'ownWords', add: 'addCard', fields: { ownSecret: 28, ownNo: 100 }, tall: true },
   wraya: { title: 'ownCards', add: 'addCard', fields: { ownWho: 28, ownDoes: 28 } },
-  mathal: { title: 'ownProverbs', add: 'addCard', fields: { ownProverb: 60 } },
+  mathal: { title: 'ownProverbs', add: 'addCard', fields: { ownProverb: 60 }, sub: 'ownMathalSub' },
+  jadda: { title: 'ownWords', add: 'addCard', fields: { ownOld: 24, ownMeans: 60 }, tall: true, sub: 'ownJaddaSub' },
+  nas: { title: 'ownAsks', add: 'addCard', fields: { ownAsk: 60 } },
+  chkoun: { title: 'ownAsks', add: 'addCard', fields: { ownSoul: 60 } },
+  kethba: { title: 'ownIdeas', add: 'addCard', fields: { ownIdea: 40 }, sub: 'ownIdeaSub' },
 };
 
 /** The games of the soirée, or the only one of the table. */
@@ -539,8 +547,8 @@ function ownBox() {
   const ok = h('button.second', { type: 'submit' }, t(kind.add));
   const check = () => { ok.disabled = inputs.some((x) => !x.value.trim()) || theirs().length >= 8; };
   const mine = h('ul.mine');
-  const box = drawer('own', t(which ? 'ownAll' : kind.title), which?.el, h('p.hint', t(game === 'mathal' ? 'ownMathalSub' : 'ownSub')), mine,
-    h(`form.pair${inputs.length > 1 && game !== 'mamnou3' ? '' : '.single'}`, {
+  const box = drawer('own', t(which ? 'ownAll' : kind.title), which?.el, h('p.hint', t(kind.sub ?? 'ownSub')), mine,
+    h(`form.pair${inputs.length > 1 && !kind.tall ? '' : '.single'}`, {
       onsubmit: (e) => {
         e.preventDefault();
         if (ok.disabled) return;
@@ -580,13 +588,15 @@ const gameArt = (key) => art(window.ART.game(key));
 const TEAM_GAMES = ['serr', 'fisa3', 'mamnou3'];
 const about = (g) => `${t('from', { n: g.min })} · ${t(TEAM_GAMES.includes(g.key) ? 'inTeams' : 'alone')}`;
 
-/** The menu: one line for each game. */
+/** The menu: one line for each game, the long ones and then the short ones. */
 function gamesDialog() {
+  const line = (g) => h('button', {
+    type: 'button', 'aria-pressed': String(g.key === S.pick),
+    onclick: () => { d.close(); send({ t: 'pick', game: g.key }); },
+  }, gameArt(g.key), h('span', h('b', t(g.key)), h('span', t(`${g.key}Sub`)), h('small', about(g))));
   const d = dialog(h('h2', t('pickGame')),
-    h('div.menu', S.games.map((g) => h('button', {
-      type: 'button', 'aria-pressed': String(g.key === S.pick),
-      onclick: () => { d.close(); send({ t: 'pick', game: g.key }); },
-    }, gameArt(g.key), h('span', h('b', t(g.key)), h('span', t(`${g.key}Sub`)), h('small', about(g)))))),
+    h('div.menu', S.games.filter((g) => !g.light).map(line)),
+    h('h3', t('smallGames')), h('div.menu', S.games.filter((g) => g.light).map(line)),
     h('button.plain', { type: 'button', onclick: () => d.close() }, t('close')));
 }
 
@@ -895,7 +905,7 @@ function final() {
   const best = Math.max(...people.map((p) => p.score));
   const winners = people.filter((p) => p.score === best);
   const foot = h('div.dock.stick');
-  const update = () => hostFoot(foot, t(S.evening ? 'toTally' : 'again'), nextStep);
+  const update = () => hostFoot(foot, t(evenings.after()), nextStep);
   update();
   return {
     el: h('main.play.final', rain(winners),
@@ -912,11 +922,15 @@ const turns = turnScreens({
   send, player, amHost, dialog, hostButton, hostFoot, nextStep, ranking, rain, cardOf: (...x) => evenings.cardOf(...x),
 });
 const walls = wallScreens({ state: () => S, drafts: () => drafts, send, player, amHost, hostFoot, nextStep, clock });
+const pens = penScreens({
+  state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
+  send, player, amHost, hostFoot, nextStep, clock, waitList, lateScreen, calm, cardOf: (...x) => evenings.cardOf(...x), refresh: () => render(),
+});
 const evenings = soireeScreens({
   state: () => S, drafts: () => drafts, send, player, amHost, dialog, watch, hostFoot, nextStep, ranking, rain,
   choice, settingsRows, how: howDialog, store, toast, refresh: () => render(),
 });
-const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...evenings.screens };
+const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...pens.screens, ...evenings.screens };
 const screenOf = () => (S.teams && turns.teamScreens[S.phase]) || SCREENS[S.phase];
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
@@ -927,7 +941,7 @@ function screenKey() {
   if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
   if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
   if (S.phase === 'lobby') parts.push(S.mode, S.mode === 'soiree' ? drafts.ownGame : S.pick);
-  parts.push(turns.key(), walls.key(), evenings.key());
+  parts.push(turns.key(), walls.key(), pens.key(), evenings.key());
   return parts.join(' ');
 }
 
@@ -937,7 +951,7 @@ function paint() {
   const { body } = document;
   const { phase } = screen;
   body.dataset.phase = phase;
-  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : pens.screens[phase] ? pens.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 

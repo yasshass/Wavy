@@ -75,7 +75,7 @@
   };
 
   // The other games have their own files, with their own words.
-  [window.turnsOnTv, window.wallOnTv, window.eveningOnTv].forEach(function (more) {
+  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.eveningOnTv].forEach(function (more) {
     for (var k in more.texts) T[k] = more.texts[k];
     for (k in more.says) SAYS[k] = more.says[k];
   });
@@ -689,14 +689,14 @@
   var tools = {
     h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum,
     show: show, onUpdate: function (update) { view.update = update; }, host: host, label: label, quip: quip, clock: clock, fit: fit,
-    here: here, race: race, standings: standings, podium: podium,
+    here: here, crowd: crowd, marked: function () { return marked(playing()); }, race: race, standings: standings, podium: podium,
     state: function () { return state; },
     lang: function () { return lang; },
     left: function () { return deadline === null ? null : deadline - Date.now(); }
   };
   var turns = window.turnsOnTv(tools);
   var evenings = window.eveningOnTv(tools);
-  [turns.screens, window.wallOnTv(tools).screens, evenings.screens].forEach(function (more) {
+  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, evenings.screens].forEach(function (more) {
     for (var name in more) SCREENS[name] = more[name];
   });
 
@@ -714,7 +714,7 @@
   function keyOf(s) {
     if (s.t === 'wait') return 'wait ' + s.code;
     var parts = [s.code, s.phase, s.step, s.lang, s.pick, s.mode];
-    if (s.phase === 'reveal' || s.phase === 'scores' || s.phase === 'tally') parts.push(s.host);
+    if (/^(reveal|unveil|plates|scores|tally)$/.test(s.phase)) parts.push(s.host);
     // The host can change the menu while the dish is on its way.
     if (s.phase === 'dish') parts.push(s.host, JSON.stringify(s.evening.now), s.evening.enough);
     return parts.join(' ');

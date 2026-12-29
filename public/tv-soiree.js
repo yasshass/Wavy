@@ -14,6 +14,8 @@
     chefIs: ['الشاف توّا', 'Echef tawa'],
     chefWait: ['اللعبة والقيمة في يدّ الشاف', 'Ello3ba wel 9ima fi yedd echef'],
     chefPicked: ['اختيار الشاف: {a}', 'E5tiyar echef: {a}'],
+    bites: ['بريكات', 'Brikat'],
+    biteNo: ['بريكة {a} من {b}', 'Brika {a} men {b}'],
     onTable: ['{a} نقطة على الطاولة', '{a} no9ta 3attawla'],
     sweet: ['التحلية', 'Etta7liya'],
     bigGame: ['الشاف يلعبها كبيرة: دوبل ولّا بلاش', 'Echef yel3abha kbira: double walla blech'],
@@ -63,6 +65,11 @@
     middle: [['50: لا سخون لا بارد. كيما التاي بعد الحكايات.', '50: la s5oun la bered. Kima ettay ba3d el 7keyet.']],
     low: [['عشرين؟ بالعقل عليك، ما تفجعناش.', '3echrin? Bel 3a9l 3lik, ma tefja3nech.'], ['20 نقطة: ذوق برك، والباقي للغدوة.', '20 no9ta: dhou9 bark, wel be9i lel 8odwa.']],
     bowl: [['قصعة كاملة! كل واحد بمغرفتو.', '9as3a kemla! Kol wa7ed b me8reftou.'], ['سخونة من الكوجينة. حلّو عينيكم وتلفوناتكم.', 'S5ouna mel koujina. 7ellou 3inikom w talifounetkom.']],
+    bites: [
+      ['بريكة صغيرة وسخونة. شدّوها بالورقة!', 'Brika s8ira w s5ouna. Cheddouha bel war9a!'],
+      ['زوز دقايق وتتاكل. وردّو بالكم من العظمة.', 'Zouz d9aye9 w tettekel. W roddou belkom mel 3adhma.'],
+      ['اللي قال «وحدة برك»، ما كمّلهاش عند ميمتي.', 'Elli 9al «wa7da bark», ma kammelhech 3and mimti.']
+    ],
     sweet: [['التحلية! اللي قال شبعت، يفيق توّا.', 'Etta7liya! Elli 9al chba3t, yfi9 tawa.'], ['آخر ماكلة. ومن بعدها، الماعن.', 'E5er mekla. W men ba3dha, el me3en.']]
   };
 
@@ -96,7 +103,9 @@
           tv.add(box, [
             h('span.chip.gold', null, t('menu'), ' ', h('bdi', null, lasting(menu.minutes))),
             rows.map(function (r) {
-              return drawn('i.mini' + (size < 50 ? '.tight' : '') + (r.last ? '.sweet' : r.kind === 'pool' ? '' : '.bowl'), { width: size, height: size }, r.kind === 'pool' ? ART.sign('toque') : ART.game(r.game));
+              var kind = r.last ? '.sweet' : { pool: '', bites: '.bites', full: '.bowl' }[r.kind];
+              return drawn('i.mini' + (size < 50 ? '.tight' : '') + kind, { width: size, height: size },
+                r.kind === 'full' ? ART.game(r.game) : ART.sign(r.kind === 'pool' ? 'toque' : 'brik'));
             })
           ]);
         }
@@ -143,12 +152,13 @@
       var plate = h('div.platter.at', { left: x + 250, top: 70 },
         h('i.dishplate'), drawn('div.meal', null, ART.game(now.game)), drawn('div.lid', null, ART.sign('cloche')));
       var name = h('h1.big.at.mid', { left: x, top: 380, width: 800 }, t(now.game));
-      var kind = now.last ? 'sweet' : !chef ? 'bowl' : now.value > 60 ? 'high' : now.value > 30 ? 'middle' : 'low';
+      var kind = now.last ? 'sweet' : now.bite ? 'bites' : !chef ? 'bowl' : now.value > 60 ? 'high' : now.value > 30 ? 'middle' : 'low';
       tv.show(now.last ? 'pink' : 'blue', null, [
         h('span.chip.at', { left: x + 40, top: 30 }, t('gameNo', { a: e().no + 1, b: e().of })),
         plate, name,
         h('p.at.mid', { left: x, top: 478, width: 800 },
-          now.last && h('span.chip.sweet', null, t('sweet')), h('span.chip.gold', null, t('onTable', { a: now.value })), h('span.chip', null, lasting(now.minutes))),
+          now.last && h('span.chip.sweet', null, t('sweet')), now.bite && h('span.chip', null, t('biteNo', { a: now.bite.n, b: now.bite.of })),
+          h('span.chip.gold', null, t('onTable', { a: now.value })), h('span.chip', null, lasting(now.minutes))),
         chef && h('div.box.at.mid', { left: 40, top: 116, width: 420, padding: 18, height: 492 }, h('div.at', { left: 143, top: 6 }, chefHead(chef, 0, 0, 124)),
           h('p.chefname', null, t('chefPicked', { a: said(chef.name) })), effect(now)),
         tv.host(x + 60, 560, 130, tv.quip(kind), { left: x + 210, top: 576, width: 540 }),

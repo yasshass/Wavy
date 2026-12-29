@@ -10,6 +10,12 @@ Party games in Tunisian dialect, for 3 to 12 players. Everyone plays on their ow
 | ما تقولهاش! · Ma t9oulhech! | 4+, in teams | Make your team say a word without the forbidden ones |
 | شكون ورايا؟ · Chkoun wraya? | 3+ | Everybody sees the card but you: ask yes or no questions |
 | مثل بلا كلام · Mthal bla klem | 3+ | Mime a proverb whose words light up one by one |
+| قاموس جدّتي · 9amous jaddti | 3+ | Invent a meaning for a word from grandmother's days, then find the true one |
+| كيما الناس الكل · Kima ennes elkoll | 3+ | Do not write what you like, write what everybody is going to write |
+| شكون قالها؟ · Chkoun 9alha? | 4+ | Everybody answers the same question: who wrote what? |
+| زوز كذبات وصحيحة · Zouz kethbet w s7i7a | 3+ | Three things about yourself, and only one is true |
+
+The last four are small games, of about 5 to 10 minutes.
 
 The host picks one game in the lobby, or composes a whole soirée out of several. Either can be stopped at any time.
 
@@ -21,6 +27,7 @@ Several games one after the other, with one ranking. It takes 3 players or more.
 
 - **قصعة**: one full game, with its own length or its own settings, and its own value in points.
 - **صحن تونسي**: a pool of games. At each turn another player is the chef, gets three cards on their phone, and picks what everybody plays next.
+- **بريكات**: 2 to 4 small games in a row, of about 2 to 5 minutes each, to catch one's breath between two long ones. The computer draws them among those the host allows, each is worth 10, 20, 30 or 50, and the ranking comes once, after the last one.
 - The last dish can be **التحلية**: it counts one and a half times.
 
 **The chef.** The first is drawn at random. After that, among those who have chosen the least, the last in the ranking goes first. Each chef also decides what the game is worth: everybody gets a small hand of 100, 50 and 20, and each value is played once. Those who choose only once find the values written on the cards. The host can switch two extras on or off for each pool: the cards that help or hinder the chef (more time, half the time, a one-word answer, making the teams…), which are on at first, and the higher stakes, where the chef's distance to the average counts double, which are off at first.
@@ -76,9 +83,22 @@ They all go the same way: one player is on stage, presses "go" when ready, and t
 
 In the team games, the last screen also names the players who told and found the most.
 
+## The small games: write, then vote
+
+They all go the same way: everybody writes at the same time, everybody votes at the same time, then what was written is unveiled one by one. When the time is up, what has been typed so far is sent by itself.
+
+- **قاموس جدّتي.** A word from grandmother's days: everybody invents a meaning, and the true one hides among them. Finding it is 2 points, and each person your lie fools is 1. Whoever writes the true meaning is told so, and invents another one.
+- **كيما الناس الكل.** The same answers gather on one plate, also when one is in Arabic letters and the other in Latin ones. The biggest plate gives 3 points to each of its guests, and any other plate with company gives 1. The host can join two plates that mean the same thing.
+- **شكون قالها؟** The answers come without names, and everybody puts a head on each. A right guess is 1 point. Whoever was found by some but not by all gets 2.
+- **زوز كذبات وصحيحة.** Everybody writes three things about themselves, only one of them true. Then each player in turn is questioned by the table. Finding the truth is 2 points, and the teller gets 1 for each person who believed a lie.
+
+The host chooses the number of rounds (not in the last one, where everybody has one turn) and a timer: none, slow or fast. Except in the dictionary, the questions are for the whole family, unless the host picks the level "between friends".
+
+**With a TV**, the answers go up on the screen: a big book, plates, a wall of closed shutters, a lie meter. The phones keep what is needed to vote. **Without one**, everything is on the phones, in the same order.
+
 ## The players' own cards
 
-In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character.
+In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, old words, questions. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character.
 
 ## The TV
 
@@ -86,7 +106,7 @@ Open the address of the game in the TV's browser. If it shows the phone page, ad
 
 `/tv/test` tells whether a TV is able to play. The TV page is written for browsers as old as Chrome 38, so its files must stay plain: `npm test` checks that.
 
-The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains.
+The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled.
 
 ## Put it online (Render, free)
 
@@ -114,9 +134,9 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
 - **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js` and `public/tv-soiree.js`. All in both scripts.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js` and `public/tv-soiree.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
-- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, and what every game shares (players, TVs, saving) is in `table.js`.
+- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
 - **The soirée:** `soiree/`. The menu and its suggestions are in `menu.js`, the chef's cards in `cards.js`, the points in `points.js`, and the order of an evening in `evening.js`.
 - **Tests:** `npm test`.
 

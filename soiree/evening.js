@@ -2,6 +2,7 @@
 // game that is played between the games (see the top of games/mouja.js).
 //
 //   chef > dish > … the game … > tally > chef or dish > … > end
+// Small games follow one another without a chef, and the ranking waits for the last of them.
 import { GAMES } from '../games/index.js';
 import { average, chefShare, share, BOOST, extra } from './points.js';
 import { deal, isRisk } from './cards.js';
@@ -15,10 +16,10 @@ const HANDS = {
 const MORE_TIME = 30; // seconds
 const LEAST_TIME = 15;
 
-const courses = (dish) => (dish.kind === 'pool' ? dish.turns : 1);
+const courses = (dish) => (dish.kind === 'full' ? 1 : dish.turns);
 
 export class Evening {
-  static kept = ['at', 'turn', 'points', 'turns', 'played', 'chef', 'passed', 'cards', 'hand', 'now', 'gains', 'note', 'log'];
+  static kept = ['at', 'turn', 'points', 'turns', 'played', 'chef', 'passed', 'cards', 'hand', 'now', 'gains', 'note', 'log', 'tray'];
 
   constructor(table) {
     this.table = table;
@@ -32,7 +33,8 @@ export class Evening {
     this.cards = []; // the chef's three cards: { game, card, value }
     this.hand = null; // the values the chef can play, or null when they are on the cards
     this.now = null; // the game being announced or played: { game, value, chef, card, stakes, last, settings }
-    this.gains = {}; // player -> points of the last game
+    this.tray = []; // the small games already announced in this dish
+    this.gains = {}; // player -> points of the last game, or of the small games of this dish
     this.note = null; // what the chef's card changed: { card, base, points }
     this.log = []; // every game served: { game, value, chef, card, best: ids }
   }
@@ -77,7 +79,7 @@ export class Evening {
   // ---------- flow ----------
 
   goOn() {
-    if (this.finished) { this.at++; this.turn = 0; }
+    if (this.finished) { this.at++; this.turn = 0; this.tray = []; this.gains = {}; }
     this.serve();
   }
 
@@ -90,12 +92,33 @@ export class Evening {
     this.table.enter('dish');
   }
 
-  /** The full game that comes next, as the menu has it now. */
+  get inBites() { return this.dish?.kind === 'bites'; }
+
+  /** The game that comes next without a chef, as the menu has it now. */
   plate() {
     const { dish } = this;
     const { menu } = this.table;
-    this.now = { dish: dish.id, game: dish.game, value: menu.valueOf(dish), chef: null, card: null, stakes: false, last: dish.last, settings: menu.settings(dish) };
-    this.table.pick = dish.game;
+    const game = this.inBites ? this.bite(menu.bites(dish)) : dish.game;
+    this.now = {
+      dish: dish.id, game, chef: null, card: null, stakes: false, last: dish.last,
+      value: this.inBites ? menu.biteValue(dish) : menu.valueOf(dish), settings: this.settingsOf(game),
+    };
+    this.table.pick = game;
+  }
+
+  settingsOf(game) {
+    const { menu } = this.table;
+    return this.dish.kind === 'full' ? menu.settings(this.dish) : menu.portion(this.dish, game);
+  }
+
+  /** A small game that has not been on this tray, nor often on this table. */
+  bite(games) {
+    if (this.now && games.includes(this.now.game)) return this.now.game; // already announced
+    if (this.now) this.tray.pop();
+    const often = (game) => this.tray.filter((g) => g === game).length * 100 + this.log.filter((x) => x.game === game).length;
+    const [game] = this.table.shuffle([...games]).sort((a, b) => often(a) - often(b));
+    this.tray.push(game);
+    return game;
   }
 
   /** Those who have chosen the least. The first time chance decides, then the last in the ranking goes first. */
@@ -158,14 +181,14 @@ export class Evening {
   launch() {
     if (!this.enough()) return;
     // Somebody may have arrived since the game was announced.
-    this.now.settings = this.now.chef === null ? this.table.menu.settings(this.dish) : this.table.menu.portion(this.dish, this.now.game);
+    this.now.settings = this.settingsOf(this.now.game);
     this.table.launch(this.now.game);
   }
 
   /** The game that was announced will not be played. */
   refuse() {
     const { chef, fromHand } = this.now;
-    if (chef === null) { this.turn++; return this.goOn(); }
+    if (chef === null) { this.turn++; return this.rank(false); }
     // The chef chooses again, with the value back in hand.
     this.turns[chef]--;
     if (fromHand !== null) this.played[chef].splice(this.played[chef].lastIndexOf(fromHand), 1);
@@ -177,36 +200,44 @@ export class Evening {
   served(counts = true) {
     const { table, now } = this;
     const players = table.present().filter((p) => p.playing);
-    if (counts && players.length) this.count(players);
+    const counted = counts && players.length > 0;
+    if (counted) this.log.push({ game: now.game, value: now.value, chef: now.chef, card: now.card, best: this.best(this.count(players)) });
     table.clearGame();
     this.turn++;
-    if (counts && players.length) {
-      this.log.push({ game: now.game, value: now.value, chef: now.chef, card: now.card, best: this.best() });
-      table.enter('tally');
-    } else this.goOn();
+    this.rank(counted);
   }
 
+  /** The ranking of the evening after each game, or after the last of the small ones. */
+  rank(counted) {
+    if (this.inBites ? this.finished && Object.keys(this.gains).length : counted) this.table.enter('tally'); else this.goOn();
+  }
+
+  /** Adds the points of a game to those of the evening, and gives them back. */
   count(players) {
     const { game, settings, value, chef, card, stakes } = this.now;
     const raw = Object.fromEntries(players.map((p) => [p.id, p.score]));
     const base = share(raw, this.table.game.stars ?? {}, value, GAMES[game].gap(settings, players.length));
-    this.gains = { ...base };
+    const gained = { ...base };
     this.note = null;
     if (chef in base) {
-      this.gains[chef] = chefShare(base[chef], average(base), value, { stakes, card, risky: isRisk(card) });
-      if (card || stakes) this.note = { chef, card, stakes, base: Math.round(base[chef]), points: Math.round(this.gains[chef]) };
+      gained[chef] = chefShare(base[chef], average(base), value, { stakes, card, risky: isRisk(card) });
+      if (card || stakes) this.note = { chef, card, stakes, base: Math.round(base[chef]), points: Math.round(gained[chef]) };
     }
-    for (const id of Object.keys(this.gains)) {
-      this.gains[id] = Math.round(this.gains[id]);
-      this.points[id] += this.gains[id];
+    if (!this.inBites) this.gains = {};
+    for (const id of Object.keys(gained)) {
+      gained[id] = Math.round(gained[id]);
+      this.points[id] += gained[id];
+      this.gains[id] = (this.gains[id] ?? 0) + gained[id];
     }
     // Those who only watched stay beside the last player.
-    for (const p of this.table.present()) if (!(p.id in this.gains)) this.points[p.id] = Math.max(this.points[p.id], Math.min(...players.map((q) => this.points[q.id])));
+    for (const p of this.table.present()) if (!(p.id in gained)) this.points[p.id] = Math.max(this.points[p.id], Math.min(...players.map((q) => this.points[q.id])));
+    return gained;
   }
 
-  best() {
-    const most = Math.max(...Object.values(this.gains));
-    return most > 0 ? Object.keys(this.gains).filter((id) => this.gains[id] === most) : [];
+  /** Those who won the most. */
+  best(gained) {
+    const most = Math.max(...Object.values(gained));
+    return most > 0 ? Object.keys(gained).filter((id) => gained[id] === most) : [];
   }
 
   /** The host closes the kitchen, or nearly everybody has left. */
@@ -283,6 +314,8 @@ export class Evening {
         game, value, chef, card, stakes, last, risk: isRisk(card), extra: extra(value),
         minutes: Math.max(1, GAMES[game].minutes(settings, this.table.present().length)), min: GAMES[game].minPlayers,
       };
+      // Which one of the small games this is, and what they are worth together.
+      if (this.inBites) v.now.bite = { n: Math.min(this.dish.turns, this.turn + 1), of: this.dish.turns, total: menu.valueOf(this.dish) };
       if (phase === 'dish') v.enough = this.enough();
     }
     if (phase === 'tally') Object.assign(v, { gains: this.gains, note: this.note, more: v.no < v.of });

@@ -26,7 +26,7 @@ test('every text of the phones exists in both scripts, with the same blanks to f
 });
 
 test('every text the phone app asks for exists', () => {
-  const app = read('app.js') + read('turns.js') + read('serr.js') + read('soiree.js');
+  const app = read('app.js') + read('turns.js') + read('serr.js') + read('pen.js') + read('soiree.js');
   const asked = [...app.matchAll(/\bt\('(\w+)'/g)].map((m) => m[1]);
   assert.ok(asked.length > 90);
   for (const key of asked) assert.ok(STRINGS[key], key);
@@ -52,7 +52,8 @@ test('every game has its name, its rules, its choices and its drawing', () => {
     for (const [k, o] of Object.entries(G.options ?? {})) {
       for (const v of o.from) if (typeof v !== 'number') assert.ok(STRINGS[typeof v === 'boolean' ? `${k}_${v}` : v], String(v));
     }
-    if (!G.options || G.key === 'serr') continue;
+    if (G.light) assert.ok(STRINGS[`${G.key}Ex`] ?? STRINGS.trueEx, G.key);
+    if (!G.options || G.key === 'serr' || G.light) continue;
     for (const key of G.key === 'fisa3' ? ['do_say', 'do_one', 'do_mime', 'pass_say', 'pass_one', 'pass_mime'] : [`do_${G.key}`]) assert.ok(STRINGS[key], key);
     assert.ok(STRINGS[`mate_${G.key}`]);
     if (G.inTeams) assert.ok(STRINGS[`rival_${G.key}`]);
@@ -61,12 +62,14 @@ test('every game has its name, its rules, its choices and its drawing', () => {
 
 test('the TV has its words for the other games in both scripts', () => {
   const window = {};
-  new Function('window', read('tv-turns.js') + read('tv-serr.js') + read('tv-soiree.js'))(window);
-  const texts = { ...window.turnsOnTv.texts, ...window.wallOnTv.texts };
-  const says = { ...window.turnsOnTv.says, ...window.wallOnTv.says };
+  new Function('window', read('tv-turns.js') + read('tv-serr.js') + read('tv-pen.js') + read('tv-soiree.js'))(window);
+  const parts = [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.eveningOnTv];
+  const texts = Object.assign({}, ...parts.map((x) => x.texts));
+  const says = Object.assign({}, ...parts.map((x) => x.says));
   // One file must not take the words of the other.
-  assert.equal(Object.keys(texts).length, Object.keys(window.turnsOnTv.texts).length + Object.keys(window.wallOnTv.texts).length);
-  assert.equal(Object.keys(says).length, Object.keys(window.turnsOnTv.says).length + Object.keys(window.wallOnTv.says).length);
+  for (const [all, what] of [[texts, 'texts'], [says, 'says']]) {
+    assert.equal(Object.keys(all).length, parts.reduce((n, x) => n + Object.keys(x[what]).length, 0), what);
+  }
   for (const [key, pair] of [...Object.entries(texts), ...Object.entries(says).flatMap(([k, list]) => list.map((x) => [k, x]))]) {
     assert.ok(pair.length === 2 && /[\u0600-\u06ff]/.test(pair[0]) && !/[\u0600-\u06ff]/.test(pair[1]), key);
     assert.equal(pair[0].includes('{a}'), pair[1].includes('{a}'), key);
@@ -83,7 +86,7 @@ test('there is a head for every seat', () => {
 
 // TV browsers stay at the version they were sold with; Chrome 38 stops at the first new word.
 test('the TV files only use what a 2014 browser understands', () => {
-  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-soiree.js', 'tv-test.js', 'art.js', 'old.js']) {
+  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-pen.js', 'tv-soiree.js', 'tv-test.js', 'art.js', 'old.js']) {
     const code = read(name).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
     for (const word of [/\b(const|let|class|async|await)\s/, /=>/, /`/, /\.\.\.\w/, /\bfetch\(/, /Object\.(assign|entries|values)/, /\.includes\(/, /\.(append|remove|replaceChildren)\(/]) {
       assert.ok(!word.test(code), `${name} uses ${word}`);

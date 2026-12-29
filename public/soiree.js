@@ -15,8 +15,8 @@ export function soireeScreens(app) {
   const cook = (m) => send({ t: 'menu', ...m });
   const play = (what) => send({ t: 'play', step: state().step, ...what });
   const row = (id) => state().menu?.rows.find((r) => r.id === id);
-  const kindOf = (r) => (r.last ? 'sweet' : r.kind === 'pool' ? 'plate' : 'bowl');
-  const nameOf = (r) => (r.kind === 'pool' ? t('plate') : t(r.game));
+  const kindOf = (r) => (r.last ? 'sweet' : { pool: 'plate', bites: 'bites' }[r.kind] ?? 'bowl');
+  const nameOf = (r) => (r.kind === 'full' ? t(r.game) : t(r.kind === 'pool' ? 'plate' : 'bites'));
 
   // ---------- the menu ----------
 
@@ -28,20 +28,20 @@ export function soireeScreens(app) {
       share.style.width = `${100 * r.value / total}%`;
       const about = [
         r.last ? t('sweet') : r.kind === 'full' ? t('bowl') : null,
-        r.kind === 'pool' ? t('turnsIs', { n: r.turns }) : t(`size_${r.size}`),
+        r.kind === 'full' ? t(`size_${r.size}`) : t(r.kind === 'pool' ? 'turnsIs' : 'bitesAre', { n: r.turns }),
         lasting(r.minutes),
       ].filter(Boolean).join(' · ');
       const can = onpick && (r.edit || r.move || r.drop);
       return h(`${can ? 'button' : 'div'}.dish.${kindOf(r)}${r.state ? `.${r.state}` : ''}`, can ? { type: 'button', onclick: () => onpick(r.id) } : {},
-        h(`span.pics${r.kind === 'pool' ? '.many' : ''}`, (r.kind === 'pool' ? r.games : [r.game]).map(gameArt)),
+        h(`span.pics${r.kind === 'full' ? '' : `.many${r.games.length > 9 ? '.more' : ''}`}`, r.kind === 'full' ? gameArt(r.game) : r.games.map(gameArt)),
         h('span.what', h('b', nameOf(r)), h('small', about), r.short ? h('small.lack', t('lacks', { n: r.short })) : null),
         h('span.worth', h('b.num', String(r.value)), h('small', t('points'))), share);
     });
   }
 
-  const adders = () => h('div.adders',
-    h('button.second', { type: 'button', onclick: () => cook({ do: 'add', kind: 'full' }) }, t('addBowl')),
-    h('button.second', { type: 'button', onclick: () => cook({ do: 'add', kind: 'pool' }) }, t('addPlate')));
+  const adders = () => h('div.adders.three', [['full', 'addBowl'], ['pool', 'addPlate'], ['bites', 'addBites']].map(([kind, label]) => h('button.second.small', {
+    type: 'button', onclick: () => cook({ do: 'add', kind }),
+  }, t(label))));
 
   function fairness() {
     const { turns, people } = state().menu;
@@ -76,9 +76,11 @@ export function soireeScreens(app) {
   }
 
   function keepMenu() {
-    const plain = state().menu.rows.map(({ kind, game, size, settings, value, own, last, games, turns, cards, stakes }) => (kind === 'pool'
-      ? { kind, games, turns, size, cards, stakes, last }
-      : { kind, game, size, settings: size === 'mine' ? settings : null, value: own ? value : null, last }));
+    const plain = state().menu.rows.map(({ kind, game, size, settings, value, own, last, games, turns, cards, stakes, each, level }) => ({
+      pool: { kind, games, turns, size, cards, stakes, last },
+      bites: { kind, games, turns, each, level, last },
+      full: { kind, game, size, settings: size === 'mine' ? settings : null, value: own ? value : null, last },
+    }[kind]));
     store.set('menu', JSON.stringify(plain));
     app.toast(t('kept'));
     app.refresh();
@@ -123,7 +125,8 @@ export function soireeScreens(app) {
     let parts = [];
 
     const build = (r) => {
-      const games = state().games.map((g) => [g.key, t(g.key)]);
+      const list = (some) => some.map((g) => [g.key, t(g.key)]);
+      const games = list(state().games);
       const last = [toggle('isLast', (on) => set({ last: on })), (x) => x.last];
       const sizes = (list) => [choice('size', list.map((k) => [k, t(`size_${k}`)]), (size) => set(size === 'mine' ? { settings: {} } : { size })), (x) => x.size];
       if (r.kind === 'pool') {
@@ -134,6 +137,15 @@ export function soireeScreens(app) {
           sizes(['short', 'normal']),
           [toggle('cards', (cards) => set({ cards })), (x) => x.cards],
           [toggle('stakes', (stakes) => set({ stakes })), (x) => x.stakes],
+          last,
+        ];
+      } else if (r.kind === 'bites') {
+        const some = choice('biteGames', list(state().games.filter((g) => g.light)), (v) => { if (v.length) set({ games: v }); else some.set(row(id).games, true); }, { many: true });
+        parts = [
+          [some, (x) => x.games],
+          [stepper(t('howManyBites'), (by) => set({ turns: row(id).turns + by })), (x) => x.turns],
+          [choice('each', [10, 20, 30, 50].map((n) => [n, String(n)]), (each) => set({ each })), (x) => x.each],
+          [choice('level', ['family', 'friends'].map((k) => [k, t(k)]), (level) => set({ level })), (x) => x.level],
           last,
         ];
       } else {
@@ -177,7 +189,10 @@ export function soireeScreens(app) {
   const effect = (c, chefId = state().you) => (c.card ? h(`span.effect${c.risk ? '.risk' : ''}`, h('b', cardText(c.card, chefId)), h('small', cardText(c.card, chefId, 'Is')), ' ', c.risk ? h('small', t('payoff')) : null) : null);
   const evening = () => state().evening;
   const standing = (gains) => ranking((p) => evening().points[p.id] ?? 0, (p) => gains?.[p.id]);
-  const nth = () => h('p.by', t('gameNo', { n: Math.min(evening().no + 1, evening().of), of: evening().of }));
+  const nth = () => {
+    const { no, of, now } = evening();
+    return h('p.by', t('gameNo', { n: Math.min(no + 1, of), of }), now?.bite ? ` · ${t('biteNo', { n: now.bite.n, of: now.bite.of })}` : null);
+  };
 
   function chef() {
     const { chef: id, stakes } = evening();
@@ -264,7 +279,7 @@ export function soireeScreens(app) {
     };
     update();
     return {
-      el: h('main.play', h('h1.ask', t('tally')), h('p.by.mid', t('worthIs', { n: e.now.value }), ' · ', t(e.now.game)), standing(e.gains), e.note ? noteLine(e.note) : null, foot),
+      el: h('main.play', h('h1.ask', t('tally')), h('p.by.mid', t('worthIs', { n: e.now.bite?.total ?? e.now.value }), ' · ', t(e.now.bite ? 'bites' : e.now.game)), standing(e.gains), e.note ? noteLine(e.note) : null, foot),
       update,
     };
   }
@@ -292,6 +307,11 @@ export function soireeScreens(app) {
   return {
     menuBox,
     screens: { chef, dish, tally, end },
+    /** What comes after a game: another one, the ranking, or the next small game at once. */
+    after() {
+      const now = state().evening?.now;
+      return !now ? 'again' : now.bite && now.bite.n < now.bite.of ? 'nextBite' : 'toTally';
+    },
     /** The chef's card, where it matters during a game. */
     cardOf(id, ...cards) {
       const now = state().evening?.now;

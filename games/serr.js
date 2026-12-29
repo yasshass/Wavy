@@ -32,6 +32,14 @@ export class Serr extends Turns {
     mixed: { value: false, from: [false, true] }, // new teams in every round
   };
 
+  static lengths = [1, 2, 3].flatMap((rounds) => [16, 20, 25].map((words) => ({ words, rounds })));
+
+  static twists = ['for9a', 'cap'];
+
+  static gap({ words, rounds }) {
+    return (0.73 + (words - 16) * 0.02) * rounds ** 0.55;
+  }
+
   /** What fits on a shutter. */
   static own(a) {
     const text = clean(a, 14);
@@ -75,8 +83,16 @@ export class Serr extends Turns {
 
   /** Everybody gets the map in turn, as long as their phone is awake. */
   nextCaptain(side) {
+    const forced = this.forced;
+    if (forced && this.teamOf(forced) === side) return forced;
     const turns = (id) => (this.led[id] ?? 0) + (this.table.players.get(id).connected ? 0 : 1000);
     return this.members(this.teams[side]).sort((a, b) => turns(a) - turns(b))[0] ?? null;
+  }
+
+  /** The chef whose card makes them captain in the first round. */
+  get forced() {
+    const chef = this.table.holderOf('cap');
+    return this.round === 0 && this.here(chef) ? chef : null;
   }
 
   /** Teams can change before the first round, or before each one if the host wants it so. */
@@ -108,6 +124,7 @@ export class Serr extends Turns {
   /** The captains are still at the head of their teams? */
   checkCaptains() {
     for (const side of [0, 1]) {
+      if (this.forced && this.teamOf(this.forced) === side) this.captains[side] = this.forced;
       if (!this.members(this.teams[side]).includes(this.captains[side])) this.captains[side] = this.nextCaptain(side);
     }
   }
@@ -273,7 +290,7 @@ export class Serr extends Turns {
     if (phase === 'teams' && this.ready()) this.startRound();
     else if (phase === 'over') this.table.enter(this.round >= this.rounds ? 'final' : 'scores');
     else if (phase === 'scores') this.prepare();
-    else if (phase === 'final') this.table.toLobby();
+    else if (phase === 'final') this.table.over();
   }
 
   mentions(id) {
@@ -312,13 +329,17 @@ export class Serr extends Turns {
 
   actTeams(id, m) {
     const mine = this.teamOf(id);
+    if (m.do === 'captain' && mine >= 0 && this.teamOf(this.forced) !== mine) this.captains[mine] = id;
+    if (this.arranger) {
+      this.arrange(id, m);
+      return this.checkCaptains();
+    }
     if (this.canMove && m.do === 'mix' && id === this.table.hostId) this.mix();
     if (this.canMove && m.do === 'side' && at(this.teams, m.side)) {
       for (const t of this.teams) t.ids = t.ids.filter((x) => x !== id);
       this.teams[m.side].ids.push(id);
       this.checkCaptains();
     }
-    if (m.do === 'captain' && mine >= 0) this.captains[mine] = id;
   }
 
   /** One word that is not on the wall, and for how many shutters. */
@@ -364,7 +385,7 @@ export class Serr extends Turns {
       captains: this.captains,
       teams: this.teams.map((t) => ({ score: t.score, delta: t.delta, ids: this.members(t) })),
     };
-    if (phase === 'teams') Object.assign(v, { even: this.ready(), canMove: this.canMove });
+    if (phase === 'teams') Object.assign(v, { even: this.ready(), canMove: this.canMove, arranger: this.arranger, forced: this.forced });
     if (this.waiting() || phase === 'over') {
       const all = phase === 'over';
       Object.assign(v, {

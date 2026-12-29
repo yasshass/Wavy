@@ -16,6 +16,14 @@ export class Wraya extends Turns {
     seconds: { value: 90, from: [60, 90, 120] },
   };
 
+  static lengths = [1, 2, 3].flatMap((rounds) => [60, 90, 120].map((seconds) => ({ rounds, seconds })));
+
+  static twists = ['barred', 'kar'];
+
+  static gap({ rounds }) {
+    return 0.8 * rounds ** 0.25;
+  }
+
   static own(a, b) {
     const [who, does] = [clean(a, 28), clean(b, 28)];
     return who && does ? { a: who, b: does } : null;

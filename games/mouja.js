@@ -3,6 +3,9 @@
 // What the table (table.js) expects from any game:
 //   static key, minPlayers, defaults(), configure(settings, patch), minutes(settings, players)
 //   static own(a, b): a card typed by a player, as { a, b }, or null when it makes none
+//   for a soirée (see soiree/): static lengths, the settings that make it last, shortest first;
+//     gap(settings, players), how much to stretch the distance to the best so that every game
+//     counts as much; twists, the cards of the chef it understands
 //   start(), act(playerId, message), isDone(playerId), close(), next(), waiting(), mentions(playerId)
 //   view(playerId): what one phone may see; tvView(): what everybody in the room may see
 //   save() and load(data): everything needed to go on after a restart
@@ -43,6 +46,14 @@ export class Mouja {
 
   static minPlayers = 3;
 
+  static lengths = ROUND_CHOICES.map((rounds) => ({ rounds }));
+
+  static twists = ['kelma'];
+
+  static gap({ rounds }) {
+    return 1.4 * rounds ** 0.33;
+  }
+
   static defaults() {
     return { rounds: 3, timer: 'off', pace: 'own', themes: [...THEMES] };
   }
@@ -70,7 +81,7 @@ export class Mouja {
 
   constructor(table) {
     this.table = table;
-    this.settings = table.settings.mouja;
+    this.settings = table.rules('mouja');
     this.round = 0;
     this.entries = [];
     this.at = 0; // the answer being argued about or revealed
@@ -160,7 +171,10 @@ export class Mouja {
   setClue(id, text) {
     const e = this.entryOf(id);
     if (this.table.phase !== 'clue' || !e) return;
-    e.clue = clean(text, MAX_CLUE);
+    const clue = clean(text, MAX_CLUE);
+    // The chef may have to answer with one word.
+    if (this.table.holds('kelma', id) && /\s/.test(clue)) return;
+    e.clue = clue;
   }
 
   setGuess(id, author, value, locked) {
@@ -224,7 +238,7 @@ export class Mouja {
     } else if (phase === 'scores') {
       this.startRound();
     } else if (phase === 'final') {
-      this.table.toLobby();
+      this.table.over();
     }
   }
 

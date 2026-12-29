@@ -307,12 +307,14 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
       case 'play': if (m.step !== table.step) return; table.act(id, m); break;
       case 'swap': table.act(id, m); break;
       case 'head': table.setHead(id, m.head); break;
-      case 'own': table.addOwn(id, m.a, m.b); break;
+      case 'own': table.addOwn(id, m.a, m.b, m.game); break;
       case 'unown': table.dropOwn(id, m.n); break;
       case 'settings': if (isHost) table.configure(m); break;
       case 'pick': if (isHost) table.choose(m.game); break;
+      case 'mode': if (isHost) table.setMode(m.mode); break;
+      case 'menu': if (isHost) table.cook(m); break;
       case 'start': if (isHost) table.start(); break;
-      case 'stop': if (isHost && m.step === table.step) table.stop(); break;
+      case 'stop': if (isHost && m.step === table.step) table.stop(m.how); break;
       case 'next': if (isHost && m.step === table.step) table.next(); break;
       case 'skip': if (isHost && m.step === table.step) table.skip(); break;
       case 'link': {

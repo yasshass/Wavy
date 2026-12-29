@@ -8,7 +8,7 @@ const PHASES = ['teams', 'ready', 'turn', 'recap', 'scores', 'final'];
 const BLINK_MS = 450;
 
 export function turnScreens(app) {
-  const { state, drafts, left, send, player, amHost, dialog, hostButton, hostFoot, nextStep, ranking, rain } = app;
+  const { state, drafts, left, send, player, amHost, dialog, hostButton, hostFoot, nextStep, rain, cardOf } = app;
   const play = (what) => send({ t: 'play', step: state().step, n: state().turn?.n, ...what });
   const mine = () => state().you === state().actor;
   const nameOf = (id) => player(id).name;
@@ -111,18 +111,26 @@ export function turnScreens(app) {
     if (!s.even) foot.append(h('p.note', t('uneven')));
     // Only one game has captains, and only there can teams be settled for good.
     const canMove = s.canMove !== false;
-    if (s.captains && my >= 0 && s.captains[my] !== s.you) {
+    // A card can put the teams in the hands of the chef, or the chef at the head of a team.
+    const boss = s.arranger === s.you;
+    if (s.arranger) foot.append(h('p.note', boss ? t('arrangeYou') : t('arrangeThey', { name: nameOf(s.arranger) })));
+    if (s.forced) foot.append(h('p.note', t('forced', { name: nameOf(s.forced) })));
+    if (s.captains && my >= 0 && s.captains[my] !== s.you && s.captains[my] !== s.forced) {
       foot.append(h('button.second', { type: 'button', onclick: () => play({ do: 'captain' }) }, t('beCaptain')));
     }
     if (amHost()) {
-      if (canMove) foot.append(h('button.second', { type: 'button', onclick: () => play({ do: 'mix' }) }, t('mix')));
+      if (canMove && !s.arranger) foot.append(h('button.second', { type: 'button', onclick: () => play({ do: 'mix' }) }, t('mix')));
       if (s.even) foot.append(hostButton(t('start'), nextStep));
     } else if (s.even) foot.append(hostButton('', null));
     return {
       el: h('main.play', h('h1.ask', t('teamsTitle')),
         h('div.teams', s.teams.map((x, i) => h(`section.team.t${i}`,
-          h('header', h('h2', teamName(i)), i === my || !canMove ? null : h('button', { type: 'button', onclick: () => play({ do: 'side', side: i }) }, t('joinSide'))),
-          h('ul', x.ids.map((id) => h(`li${id === s.you ? '.me' : ''}`, headOf(player(id)), said('span', nameOf(id)), s.captains?.[i] === id ? h('b.cap', art(window.ART.sign('cap')), t('captain')) : null)))))),
+          h('header', h('h2', teamName(i)), i === my || !canMove || s.arranger ? null : h('button', { type: 'button', onclick: () => play({ do: 'side', side: i }) }, t('joinSide'))),
+          h('ul', x.ids.map((id) => {
+            const who = [headOf(player(id)), said('span', nameOf(id)), s.captains?.[i] === id ? h('b.cap', art(window.ART.sign('cap')), t('captain')) : null];
+            return h(`li${id === s.you ? '.me' : ''}`, boss
+              ? h('button.moves', { type: 'button', onclick: () => play({ do: 'put', id, side: (i + 1) % s.teams.length }) }, who) : who);
+          }))))),
         foot),
     };
   }
@@ -136,15 +144,16 @@ export function turnScreens(app) {
       ? h('button.plain', { type: 'button', onclick: () => send({ t: 'skip', step: s.step }) }, t('skip', { names: p.name }))
       : null;
     const pass = s.pass ? h('p.by', t(`pass_${s.pass}`)) : null;
+    const card = () => cardOf(s.actor, 'kar', 'barred');
     const side = s.teams ? h(`p.side.t${s.side}`, teamName(s.side)) : null;
     if (mine()) {
       return {
-        el: h('main.play', h('div.stage.idle', headOf(p, 'huge'), h('h1.ask', t('yourTurn')), side, pass, h('p.tip', task())),
+        el: h('main.play', h('div.stage.idle', headOf(p, 'huge'), h('h1.ask', t('yourTurn')), side, pass, card(), h('p.tip', task())),
           h('div.dock.stick', h('button.main', { type: 'button', onclick: () => play({ do: 'go' }) }, t('go')))),
       };
     }
     return {
-      el: h('main.play', h('div.stage.idle', headOf(p, 'huge'), said('h1.ask', t('turnOf', { name: p.name })), side, pass, h('p.tip', task())),
+      el: h('main.play', h('div.stage.idle', headOf(p, 'huge'), said('h1.ask', t('turnOf', { name: p.name })), side, pass, card(), h('p.tip', task())),
         h('div.dock', board(), skip)),
     };
   }
@@ -318,7 +327,7 @@ export function turnScreens(app) {
       const winners = s.teams.map((x, i) => ({ ...x, i })).filter((x) => x.score === best && x.ids.length);
       const people = winners.flatMap((x) => x.ids).map(player);
       const foot = h('div.dock.stick');
-      const update = () => hostFoot(foot, t('again'), nextStep);
+      const update = () => hostFoot(foot, t(s.evening ? 'toTally' : 'again'), nextStep);
       update();
       return {
         el: h('main.play.final', rain(people),
@@ -339,7 +348,7 @@ export function turnScreens(app) {
     key() {
       const s = state();
       if (!['teams', 'ready', 'turn', 'recap'].includes(s.phase)) return '';
-      return JSON.stringify([s.host, s.teams, s.even, s.captains, s.role, s.actor, s.turn, s.card, s.recap, s.missed, s.players.map((p) => [p.name, p.head, p.playing, p.left])]);
+      return JSON.stringify([s.host, s.teams, s.even, s.arranger, s.captains, s.role, s.actor, s.turn, s.card, s.recap, s.missed, s.players.map((p) => [p.name, p.head, p.playing, p.left])]);
     },
     ground() {
       const s = state();

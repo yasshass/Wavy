@@ -76,7 +76,7 @@ test('the host picks the game, and each game keeps its settings', () => {
   assert.deepEqual(v.games.map((g) => g.key), ['mouja', 'serr', 'fisa3', 'mamnou3', 'wraya', 'mathal']);
   assert.ok(v.minutes > 0);
   room.choose('mamnou3');
-  assert.ok(room.view(ids[0]).options.seconds.from.includes(60));
+  assert.ok(room.view(ids[0]).games.find((g) => g.key === room.pick).options.seconds.from.includes(60));
 });
 
 test('team games need four people', () => {
@@ -235,19 +235,19 @@ test('their own cards come out first, once, and stay when the game had no room f
   room.addOwn(ids[1], 'باب الثلّاجة');
   room.addOwn(ids[1], '   ');
   assert.equal(room.view(ids[1]).myOwn.length, 1);
-  assert.equal(room.view(ids[2]).own, 1);
+  assert.equal(room.view(ids[2]).own[room.pick] ?? 0, 1);
   assert.equal(room.view(ids[2]).myOwn.length, 0);
   room.choose('wraya');
-  assert.equal(room.view(ids[1]).own, 0, 'each game has its own cards');
+  assert.equal(room.view(ids[1]).own[room.pick] ?? 0, 0, 'each game has its own cards');
   room.addOwn(ids[0], 'جمل', '');
-  assert.equal(room.view(ids[0]).own, 0, 'both halves are needed');
+  assert.equal(room.view(ids[0]).own[room.pick] ?? 0, 0, 'both halves are needed');
   room.addOwn(ids[0], 'عمّي', 'يشوي في الحوت');
   room.choose('mamnou3');
   room.addOwn(ids[0], 'بيتنا', ' حيط، باب,  سقف ,,');
-  assert.equal(room.view(ids[0]).myOwn[0].b, 'حيط، باب، سقف');
+  assert.equal(room.view(ids[0]).myOwn.find((o) => o.game === 'mamnou3').b, 'حيط، باب، سقف');
   room.choose('mathal');
   room.addOwn(ids[0], 'وحدة');
-  assert.equal(room.view(ids[0]).own, 0, 'one word is no proverb');
+  assert.equal(room.view(ids[0]).own[room.pick] ?? 0, 0, 'one word is no proverb');
   room.choose('fisa3');
   room.start();
   assert.ok(room.game.words.some((w) => w.w?.ar === 'باب الثلّاجة'));

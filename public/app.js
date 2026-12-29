@@ -3,6 +3,7 @@ import { createDial, svg } from './dial.js';
 import { h, said, art, headOf, hostArt, plus } from './ui.js';
 import { turnScreens } from './turns.js';
 import { wallScreens } from './serr.js';
+import { soireeScreens } from './soiree.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
 // ---------- small helpers ----------
@@ -48,7 +49,7 @@ let screen = null; // { key, update }
 let drafts = {}; // things typed or dragged but not sent, for this step only
 let deadline = null;
 let homeError = '';
-let live = null; // refreshes the open dialog, if it needs it
+let live = null; // the open dialog that needs news from the table: { d, fn }
 let gathering = false; // the server restarted and is collecting the phones' copies
 let restored = ''; // code of the table whose copy was already handed over on this connection
 // A phone that scanned the TV brings its table there, now or once it has one.
@@ -165,7 +166,7 @@ function receive(m) {
     if (codeInUrl() !== m.code) history.replaceState(null, '', `/${m.code}`);
     if (tvWanted) { send({ t: 'link', code: tvWanted }); tvWanted = ''; }
     keepAwake();
-    live?.();
+    live?.fn();
   } else if (m.t === 'error') {
     const old = keep.read();
     const code = S?.code ?? (seat() || old.code);
@@ -222,8 +223,11 @@ function ends(scale) {
   return h('div.ends', { dir: 'ltr' }, h('span', { dir: 'auto' }, a), h('span', { dir: 'auto' }, b));
 }
 
+/** Runs now, and again with every news from the table while this dialog is open. */
+function watch(d, fn) { live = { d, fn }; fn(); }
+
 function dialog(...kids) {
-  const d = h('dialog', { onclose: () => { d.remove(); live = null; }, onclick: (e) => { if (e.target === d) d.close(); } }, h('div.sheet', kids));
+  const d = h('dialog', { onclose: () => { d.remove(); if (live?.d === d) live = null; }, onclick: (e) => { if (e.target === d) d.close(); } }, h('div.sheet', kids));
   document.body.append(d);
   d.showModal();
   return d;
@@ -236,11 +240,18 @@ function howDialog() {
     h('button.main', { type: 'button', onclick: () => d.close() }, t('gotIt')));
 }
 
+/** How the host can stop: the game, or the whole soirée. */
+function waysOut() {
+  if (!S.evening) return [['stopGame']];
+  const between = ['chef', 'dish', 'tally', 'end'].includes(S.phase);
+  return [...(between ? [] : [['stopCount', 'count'], ['stopVoid', 'void']]), [S.phase === 'end' ? 'toLobby' : 'closeKitchen', 'all']];
+}
+
 function leaveDialog() {
   const d = dialog(h('h2', t('leaveAsk')),
     h('button.main', { type: 'button', onclick: () => d.close() }, t('stay')),
     amHost() && S.phase !== 'lobby'
-      ? h('button.second', { type: 'button', onclick: () => { d.close(); send({ t: 'stop', step: S.step }); } }, t('stopGame'))
+      ? waysOut().map(([label, how]) => h('button.second', { type: 'button', onclick: () => { d.close(); send({ t: 'stop', step: S.step, how }); } }, t(label)))
       : null,
     h('button.plain', {
       type: 'button',
@@ -404,7 +415,7 @@ function codeInput(id, onchange) {
 
 function headDialog() {
   const grid = h('div.heads');
-  live = () => {
+  const refresh = () => {
     if (S?.phase !== 'lobby') { d.close(); return; }
     grid.replaceChildren(...window.ART.heads.map((a, i) => {
       const owner = S.players.find((p) => p.head === i && !p.left);
@@ -414,9 +425,8 @@ function headDialog() {
       }, headOf({ head: i }), h('span', getLang() === 'ar' ? a.ar : a.lt));
     }));
   };
-  const refresh = live;
   const d = dialog(h('h2', t('headTitle')), grid, h('button.plain', { type: 'button', onclick: () => d.close() }, t('close')));
-  refresh();
+  watch(d, refresh);
 }
 
 /** A box that opens on a tap, so that the lobby stays short. Its title says what is inside. */
@@ -428,7 +438,7 @@ function drawer(id, title, ...kids) {
   return { el, say: (text) => { sum.textContent = text; } };
 }
 
-function choice(name, options, onpick, { many = false } = {}) {
+function choice(name, options, onpick, { many = false, wrap = many } = {}) {
   const boxes = options.map(([v, label]) => {
     const input = h('input', {
       type: many ? 'checkbox' : 'radio', name, value: String(v),
@@ -436,9 +446,10 @@ function choice(name, options, onpick, { many = false } = {}) {
     });
     return { v, input, el: h('label', input, h('span', label)) };
   });
-  const el = h('fieldset', h('legend', t(name)), h(`div.choices${many ? '.many' : ''}`, boxes.map((b) => b.el)));
+  const el = h('fieldset', h('legend', t(name)), h(`div.choices${wrap ? '.many' : ''}`, boxes.map((b) => b.el)));
   return {
     el,
+    boxes,
     set(value, enabled) {
       el.disabled = !enabled;
       for (const b of boxes) b.input.checked = many ? value.includes(b.v) : b.v === value;
@@ -453,55 +464,46 @@ function whoseSettings(el) {
   el.textContent = amHost() ? '' : t('settingsOf', { name: player(S.host).name });
 }
 
-function moujaSettings() {
-  const whose = h('p.hint');
-  const paceIs = h('p.hint');
-  const rounds = choice('rounds', [1, 2, 3, 4, 5].map((n) => [n, String(n)]), (v) => configure({ rounds: v }));
-  const timer = choice('timer', ['off', 'slow', 'fast'].map((k) => [k, t(k)]), (v) => configure({ timer: v }));
-  const pace = choice('pace', ['own', 'together'].map((k) => [k, t(k)]), (v) => configure({ pace: v }));
-  const themes = choice('themes', ['food', 'people', 'world', 'show', 'life', 'odd'].map((k) => [k, t(k)]), (v) => {
-    // At least one theme: the last one cannot be taken away.
-    if (v.length) configure({ themes: v }); else themes.set(S.settings.themes, true);
-  }, { many: true });
-  const box = drawer('settings', t('settings'), whose, rounds.el, timer.el, pace.el, paceIs, themes.el);
-  return {
-    el: box.el,
-    update() {
-      const s = S.settings;
-      box.say(`${t('roundsIs', { n: s.rounds })} · ${t(s.timer)}`);
-      whoseSettings(whose);
-      paceIs.textContent = t(`${s.pace}Is`);
-      for (const [c, v] of [[rounds, s.rounds], [timer, s.timer], [pace, s.pace], [themes, s.themes]]) c.set(v, amHost());
-    },
-  };
-}
-
-/** The other games say themselves what can be chosen. Here is how it is called. */
-const optionName = (k) => {
-  if (k === 'rounds') return S.pick === 'serr' ? 'rounds' : 'turnsEach';
-  return k === 'seconds' && S.pick === 'serr' ? 'sideSeconds' : k;
+/** How the options of a game are called. */
+const optionName = (game, k) => {
+  if (k === 'rounds') return game === 'serr' || game === 'mouja' ? 'rounds' : 'turnsEach';
+  return k === 'seconds' && game === 'serr' ? 'sideSeconds' : k;
 };
 const optionLabel = (k, v) => (typeof v === 'boolean' ? t(`${k}_${v}`) : typeof v === 'string' ? t(v) : k === 'seconds' && !v ? t('off') : String(v));
+/** The first game does not say what can be chosen: here it is. */
+const MOUJA_OPTIONS = {
+  rounds: { from: [1, 2, 3, 4, 5] }, timer: { from: ['off', 'slow', 'fast'] }, pace: { from: ['own', 'together'] },
+  themes: { from: ['food', 'people', 'world', 'show', 'life', 'odd'], many: true },
+};
+
+/** One row for each thing that can be chosen in a game; read() gives the settings as they are. */
+function settingsRows(game, read, write) {
+  const options = S.games.find((g) => g.key === game).options ?? MOUJA_OPTIONS;
+  return Object.entries(options).map(([k, o]) => {
+    const row = choice(optionName(game, k), o.from.map((v) => [v, optionLabel(k, v)]), (v) => {
+      // At least one of them: the last one cannot be taken away.
+      if (o.many && !v.length) row.set(read()[k], true); else write({ [k]: v });
+    }, { many: o.many });
+    return { ...row, value: (settings) => settings[k] };
+  });
+}
 
 function settingsBox() {
-  if (!S.options) return moujaSettings();
   const whose = h('p.hint');
-  const rows = Object.entries(S.options).map(([k, o]) => {
-    const row = choice(optionName(k), o.from.map((v) => [v, optionLabel(k, v)]), (v) => {
-      if (o.many && !v.length) row.set(S.settings[k], true); else configure({ [k]: v });
-    }, { many: o.many });
-    return [k, row];
-  });
-  const box = drawer('settings', t('settings'), whose, rows.map(([, row]) => row.el));
+  const paceIs = S.pick === 'mouja' ? h('p.hint') : null;
+  const rows = settingsRows(S.pick, () => S.settings, configure);
+  const box = drawer('settings', t('settings'), whose, rows.map((row) => row.el), paceIs);
+  if (paceIs) rows[2].el.after(paceIs);
   return {
     el: box.el,
     update() {
       const s = S.settings;
-      box.say(S.pick === 'serr'
-        ? `${t('roundsIs', { n: s.rounds })} · ${t('wordsIs', { n: s.words })}`
-        : `${s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds })} · ${t('secondsIs', { n: s.seconds })}`);
+      box.say(S.pick === 'mouja' ? `${t('roundsIs', { n: s.rounds })} · ${t(s.timer)}`
+        : S.pick === 'serr' ? `${t('roundsIs', { n: s.rounds })} · ${t('wordsIs', { n: s.words })}`
+          : `${s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds })} · ${t('secondsIs', { n: s.seconds })}`);
       whoseSettings(whose);
-      for (const [k, row] of rows) row.set(s[k], amHost());
+      if (paceIs) paceIs.textContent = t(`${s.pace}Is`);
+      for (const row of rows) row.set(row.value(s), amHost());
     },
   };
 }
@@ -516,8 +518,13 @@ const OWN = {
   mathal: { title: 'ownProverbs', add: 'addCard', fields: { ownProverb: 60 } },
 };
 
+/** The games of the soirée, or the only one of the table. */
+const served = () => (S.mode === 'soiree' ? S.games.map((g) => g.key).filter((k) => S.menu.rows.some((r) => r.game === k || r.games?.includes(k))) : [S.pick]);
+const ownGame = () => (S.mode === 'soiree' ? drafts.ownGame ?? served()[0] ?? 'mouja' : S.pick);
+
 function ownBox() {
-  const kind = OWN[S.pick];
+  const game = ownGame();
+  const kind = OWN[game];
   const inputs = Object.entries(kind.fields).map(([id, max]) => {
     const input = h('input', {
       id, name: id, maxlength: String(max), autocomplete: 'off', dir: 'auto', placeholder: t(`${id}Ex`),
@@ -526,15 +533,18 @@ function ownBox() {
     input.value = drafts[id] ?? '';
     return input;
   });
+  const which = S.mode === 'soiree'
+    ? choice('ownFor', S.games.map((g) => [g.key, t(g.key)]), (key) => { drafts.ownGame = key; render(); }, { wrap: true }) : null;
+  const theirs = () => S.myOwn.filter((o) => o.game === game);
   const ok = h('button.second', { type: 'submit' }, t(kind.add));
-  const check = () => { ok.disabled = inputs.some((x) => !x.value.trim()) || S.myOwn.length >= 8; };
+  const check = () => { ok.disabled = inputs.some((x) => !x.value.trim()) || theirs().length >= 8; };
   const mine = h('ul.mine');
-  const box = drawer('own', t(kind.title), h('p.hint', t(S.pick === 'mathal' ? 'ownMathalSub' : 'ownSub')), mine,
-    h(`form.pair${inputs.length > 1 && S.pick !== 'mamnou3' ? '' : '.single'}`, {
+  const box = drawer('own', t(which ? 'ownAll' : kind.title), which?.el, h('p.hint', t(game === 'mathal' ? 'ownMathalSub' : 'ownSub')), mine,
+    h(`form.pair${inputs.length > 1 && game !== 'mamnou3' ? '' : '.single'}`, {
       onsubmit: (e) => {
         e.preventDefault();
         if (ok.disabled) return;
-        send({ t: 'own', a: inputs[0].value, b: inputs[1]?.value });
+        send({ t: 'own', game, a: inputs[0].value, b: inputs[1]?.value });
         for (const x of inputs) x.value = drafts[x.id] = '';
         check();
         inputs[0].focus();
@@ -544,12 +554,26 @@ function ownBox() {
   return {
     el: box.el,
     update() {
-      box.say(S.own ? String(S.own) : '');
-      mine.replaceChildren(...S.myOwn.map((o) => h('li', said('span', o.a), o.b ? h('i', { 'aria-hidden': 'true' }) : null, o.b ? said('span', o.b) : null,
+      const games = served();
+      const count = games.reduce((n, k) => n + (S.own[k] ?? 0), 0);
+      box.say(count ? String(count) : '');
+      if (which) {
+        which.set(game, true);
+        // A game taken off the menu stays here for whoever is writing a card for it.
+        for (const b of which.boxes) b.el.hidden = b.v !== game && !games.includes(b.v);
+      }
+      mine.replaceChildren(...theirs().map((o) => h('li', said('span', o.a), o.b ? h('i', { 'aria-hidden': 'true' }) : null, o.b ? said('span', o.b) : null,
         h('button.kick', { type: 'button', 'aria-label': t('drop'), onclick: () => send({ t: 'unown', n: o.n }) }, '×'))));
       check();
     },
   };
+}
+
+/** One game, or a whole soirée. */
+function modeBox() {
+  const mode = choice('mode', ['game', 'soiree'].map((k) => [k, t(`mode_${k}`)]), (v) => send({ t: 'mode', mode: v }));
+  mode.el.classList.add('mode');
+  return { el: mode.el, update() { mode.set(S.mode, amHost()); } };
 }
 
 const gameArt = (key) => art(window.ART.game(key));
@@ -608,8 +632,7 @@ function tvBox() {
 function lobby() {
   const list = h('ul.people');
   const count = h('span.sum');
-  const game = gameBox();
-  const boxes = [settingsBox(), ownBox(), tvBox()];
+  const boxes = [modeBox(), ...(S.mode === 'soiree' ? [evenings.menuBox()] : [gameBox(), settingsBox()]), ownBox(), tvBox()];
   const foot = h('footer.dock.stick');
 
   const update = () => {
@@ -625,19 +648,17 @@ function lobby() {
           ? h('button.kick', { type: 'button', 'aria-label': t('kick', { name: p.name }), onclick: () => send({ t: 'kick', id: p.id }) }, '×')
           : null);
     }));
-    game.update();
     boxes.forEach((b) => b.update());
-    const { min } = S.games.find((g) => g.key === S.pick);
-    foot.replaceChildren(S.players.filter((p) => p.connected).length >= min
-      ? hostButton(t('start'), () => send({ t: 'start' }))
-      : h('p.note', t('needMore', { n: min })));
+    foot.replaceChildren(S.players.filter((p) => p.connected).length < S.least ? h('p.note', t('needMore', { n: S.least }))
+      : S.menu && !S.menu.rows.length ? h('p.note', t('emptyMenu'))
+        : hostButton(t(S.menu ? 'letsCook' : 'start'), () => send({ t: 'start' })));
   };
   update();
   return {
     el: h('main.lobby', h('h1', t('invite')),
       h('section.card', invite()),
       h('section.card', h('header', h('h2', t('players')), count), list),
-      game.el, boxes.map((b) => b.el), foot),
+      boxes.map((b) => b.el), foot),
     update,
   };
 }
@@ -662,27 +683,30 @@ function writeClue() {
     };
   }
 
+  // The chef may have to do it with one word.
+  const one = evenings.cardOf(S.you, 'kelma');
+  const fits = () => Boolean(input.value.trim()) && !(one && /\s/.test(input.value.trim()));
   const input = h('input', {
     id: 'clue', name: 'clue', maxlength: '60', autocomplete: 'off', dir: 'auto', enterkeyhint: 'send',
     placeholder: t('cluePlaceholder'), 'aria-label': t('answer'),
-    oninput: () => { drafts.clue = input.value; ok.disabled = !input.value.trim(); },
+    oninput: () => { drafts.clue = input.value; ok.disabled = !fits(); },
   });
   input.value = drafts.clue ?? '';
-  const ok = h('button.main', { type: 'submit', disabled: !input.value.trim() }, t('send'));
+  const ok = h('button.main', { type: 'submit', disabled: !fits() }, t('send'));
   return {
     el: h('main.play', clock(),
       h('div.stage', h('h1.ask', t('clueTitle')), dial.el, ends(scale)),
       h('form.dock', {
         onsubmit: (e) => {
           e.preventDefault();
-          if (!input.value.trim()) return;
+          if (!fits()) return;
           drafts.editing = false;
           input.blur();
           send({ t: 'clue', text: input.value, step: S.step });
           if (S.mine.clue) render(); // same text sent again: nothing will come back changed
         },
       },
-      input, h('p.hint', t('clueHint')), ok,
+      one, input, one ? null : h('p.hint', t('clueHint')), ok,
       S.mine.canSwap && !clue
         ? h('button.plain', { type: 'button', onclick: () => { drafts.clue = ''; send({ t: 'swap' }); } }, t('swap'))
         : null)),
@@ -831,18 +855,20 @@ function reveal() {
   return { el, update };
 }
 
-function ranking() {
-  const people = S.players.filter((p) => !p.left).sort((a, b) => b.score - a.score);
-  const top = Math.max(1, ...people.map((p) => p.score));
+/** score and delta: what is counted, the game or the whole evening. */
+function ranking(score = (p) => p.score, delta = (p) => S.deltas[p.id] ?? 0) {
+  const people = S.players.filter((p) => !p.left).sort((a, b) => score(b) - score(a));
+  const top = Math.max(1, ...people.map(score));
   return h('ol.ranking.card', people.map((p) => {
     const bar = h('i.bar');
     bar.style.background = window.ART.heads[p.head].color;
-    bar.style.transform = `scaleX(${p.score / top})`;
+    bar.style.transform = `scaleX(${score(p) / top})`;
+    const more = delta(p);
     return h(`li${p.id === S.you ? '.me' : ''}`,
-      h('b.num', String(1 + people.filter((q) => q.score > p.score).length)),
+      h('b.num', String(1 + people.filter((q) => score(q) > score(p)).length)),
       headOf(p),
-      h('span.track', h('span.line', said('span.who', p.name), plus(S.deltas[p.id] ?? 0)), bar),
-      h('b.total.num', String(p.score)));
+      h('span.track', h('span.line', said('span.who', p.name), more === undefined ? null : plus(more)), bar),
+      h('b.total.num', String(score(p))));
   }));
 }
 
@@ -869,7 +895,7 @@ function final() {
   const best = Math.max(...people.map((p) => p.score));
   const winners = people.filter((p) => p.score === best);
   const foot = h('div.dock.stick');
-  const update = () => hostFoot(foot, t('again'), nextStep);
+  const update = () => hostFoot(foot, t(S.evening ? 'toTally' : 'again'), nextStep);
   update();
   return {
     el: h('main.play.final', rain(winners),
@@ -883,10 +909,14 @@ function final() {
 
 const turns = turnScreens({
   state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
-  send, player, amHost, dialog, hostButton, hostFoot, nextStep, ranking, rain,
+  send, player, amHost, dialog, hostButton, hostFoot, nextStep, ranking, rain, cardOf: (...x) => evenings.cardOf(...x),
 });
 const walls = wallScreens({ state: () => S, drafts: () => drafts, send, player, amHost, hostFoot, nextStep, clock });
-const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens };
+const evenings = soireeScreens({
+  state: () => S, drafts: () => drafts, send, player, amHost, dialog, watch, hostFoot, nextStep, ranking, rain,
+  choice, settingsRows, how: howDialog, store, toast, refresh: () => render(),
+});
+const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...evenings.screens };
 const screenOf = () => (S.teams && turns.teamScreens[S.phase]) || SCREENS[S.phase];
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
@@ -896,18 +926,18 @@ function screenKey() {
   if (S.phase === 'clue') parts.push(JSON.stringify(S.mine), drafts.editing);
   if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
   if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
-  if (S.phase === 'lobby') parts.push(S.pick);
-  parts.push(turns.key(), walls.key());
+  if (S.phase === 'lobby') parts.push(S.mode, S.mode === 'soiree' ? drafts.ownGame : S.pick);
+  parts.push(turns.key(), walls.key(), evenings.key());
   return parts.join(' ');
 }
 
 /** Each moment has its own flat colour, up to the bar at the top of the phone. */
-const GROUNDS = { home: 'sun', lobby: 'blue', clue: 'sky', guess: 'sky', reveal: 'pink', scores: 'orange', final: 'sun', teams: 'blue', ready: 'sun', recap: 'pink' };
+const GROUNDS = { home: 'sun', lobby: 'blue', clue: 'sky', guess: 'sky', reveal: 'pink', scores: 'orange', final: 'sun', teams: 'blue', ready: 'sun', recap: 'pink', chef: 'orange', dish: 'blue', tally: 'orange', end: 'sun' };
 function paint() {
   const { body } = document;
   const { phase } = screen;
   body.dataset.phase = phase;
-  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 

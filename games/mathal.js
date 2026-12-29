@@ -15,6 +15,14 @@ export class Mathal extends Turns {
     seconds: { value: 90, from: [60, 90, 120] },
   };
 
+  static lengths = [1, 2, 3].flatMap((rounds) => [60, 90, 120].map((seconds) => ({ rounds, seconds })));
+
+  static twists = ['barred', 'kar'];
+
+  static gap({ rounds }) {
+    return 0.85 * rounds ** 0.25;
+  }
+
   static own(a) {
     const words = clean(a, 60).split(' ').slice(0, 12);
     return words.length > 1 ? { a: words.join(' '), b: '' } : null;

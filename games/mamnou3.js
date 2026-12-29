@@ -19,6 +19,14 @@ export class Mamnou3 extends Turns {
     teams: { value: 2, from: [2, 3, 4] },
   };
 
+  static lengths = [1, 2, 3].flatMap((rounds) => [45, 60, 90].map((seconds) => ({ rounds, seconds })));
+
+  static twists = ['for9a', 'barred', 'kar'];
+
+  static gap({ rounds }, players) {
+    return 0.67 * (rounds * players) ** 0.45;
+  }
+
   /** Every team plays as often as the biggest one has players. */
   static minutes({ rounds, seconds, teams }, players) {
     const count = Math.max(2, Math.min(teams, Math.floor(players / 2)));

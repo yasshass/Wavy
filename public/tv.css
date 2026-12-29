@@ -181,3 +181,28 @@ a{color:#0c4687;font-size:21px}
 .quake{-webkit-animation:quake .5s;animation:quake .5s}
 @-webkit-keyframes quake{0%,40%,80%{-webkit-filter:brightness(1.35)}20%,60%{-webkit-filter:brightness(.8)}}
 @keyframes quake{0%,40%,80%{filter:brightness(1.35)}20%,60%{filter:brightness(.8)}}
+
+/* ---- a soirée ---- */
+.mini{display:inline-block;vertical-align:middle;margin:0 3px;padding:5px;border:4px solid #0b1b33;border-radius:14px;background:#fff}
+.mini.tight{padding:2px;border-width:3px;border-radius:10px}
+.mini svg{width:100%;height:100%}
+.mini.bowl{background:#cfeefb}
+.mini.sweet{background:#ffb3cf}
+.platter{width:300px;height:300px}
+.dishplate{position:absolute;left:-10px;top:14px;width:320px;height:286px;border:6px solid #0b1b33;border-radius:160px/143px;background:#fff}
+.meal{position:absolute;left:60px;top:66px;width:180px;height:184px;-webkit-transform:scale(.3);transform:scale(.3);opacity:0;transition:-webkit-transform .4s cubic-bezier(.3,1.6,.6,1) .15s,transform .4s cubic-bezier(.3,1.6,.6,1) .15s,opacity .2s .1s}
+.meal svg{width:180px;height:184px}
+.lid{position:absolute;left:-25px;top:-46px;width:350px;height:356px;transition:-webkit-transform .7s cubic-bezier(.5,0,.6,1),transform .7s cubic-bezier(.5,0,.6,1),opacity .5s .3s}
+.lid svg{width:350px;height:356px}
+.lifted .meal{-webkit-transform:none;transform:none;opacity:1}
+.lifted .lid{-webkit-transform:translate(170px,-260px) rotate(28deg);transform:translate(170px,-260px) rotate(28deg);opacity:0}
+.still .meal,.still .lid{transition:none}
+.chip.sweet{background:#ffb3cf}
+p .chip{margin:0 6px}
+.chefname{margin-top:184px;font:30px/1.25 Lalezar,sans-serif;max-height:76px;overflow:hidden}
+.effect{margin-top:12px;padding:7px 14px 9px;border-radius:16px;background:#24663a;color:#fff;font-size:21px;line-height:1.35}
+.effect.risk{background:#9c0f4e}
+.won{display:inline-block;vertical-align:top;margin:0 4px}
+.won i{display:block}
+.won i svg{width:100%;height:100%}
+.won .head{margin-top:6px}

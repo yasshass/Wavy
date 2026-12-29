@@ -20,6 +20,14 @@ export class Fisa3 extends Turns {
     teams: { value: 2, from: [2, 3, 4] },
   };
 
+  static lengths = [12, 20, 30, 40, 60].map((words) => ({ words }));
+
+  static twists = ['for9a'];
+
+  static gap({ words, passes }) {
+    return 1.4 * (words * passes.length / 36) ** 0.5;
+  }
+
   static minutes({ words, passes, seconds }) {
     const playing = words * passes.length * 7; // about 7 seconds a word
     return Math.round((playing + playing / seconds * OVERHEAD) / 60);

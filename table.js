@@ -1,5 +1,7 @@
 import { GAMES } from './games/index.js';
 import { clean } from './text.js';
+import { Menu } from './soiree/menu.js';
+import { Evening } from './soiree/evening.js';
 
 export const MAX_PLAYERS = 12;
 export const HEADS = 12; // characters to choose from, drawn in public/art.js
@@ -30,9 +32,12 @@ export class Table {
     this.phase = 'lobby'; // lobby, or a phase of the game
     this.step = 0; // grows on every phase change, so late taps are ignored
     this.deadline = null;
-    this.pick = 'mouja'; // the game chosen in the lobby
+    this.mode = 'game'; // one game, or a whole soirée
+    this.pick = 'mouja'; // the game chosen in the lobby, or being served
     this.settings = Object.fromEntries(Object.values(GAMES).map((G) => [G.key, G.defaults()]));
     this.game = null;
+    this.menu = new Menu(this); // of the soirée
+    this.evening = null; // the soirée being played, between its games too
     this.own = []; // cards written by the players: { n, by, game, a, b }
     this.nextOwn = 1;
     this.used = {}; // game -> the numbers of its built-in cards this table has already seen
@@ -48,6 +53,11 @@ export class Table {
 
   present() {
     return [...this.players.values()].filter((p) => !p.left);
+  }
+
+  /** What the table is busy with: a game, or the soirée between two games. */
+  get busy() {
+    return this.game ?? this.evening;
   }
 
   get tvOn() {
@@ -68,6 +78,7 @@ export class Table {
         if (this.present().length >= MAX_PLAYERS) return { error: 'full' };
         if (this.present().some((p) => p.head === known.head)) known.head = this.freeHead();
         known.left = false;
+        this.satDown(known.id);
       }
       known.connected = true;
       this.hostId ??= known.id;
@@ -88,8 +99,14 @@ export class Table {
     };
     this.players.set(player.id, player);
     this.hostId ??= player.id;
+    this.satDown(player.id);
     this.game?.joined?.();
     return { player };
+  }
+
+  satDown(id) {
+    this.menu.refresh();
+    this.evening?.joined(id);
   }
 
   setHead(id, head) {
@@ -114,8 +131,9 @@ export class Table {
     this.own = this.own.filter((o) => o.by !== id);
     if (this.phase === 'lobby') this.players.delete(id);
     if (this.hostId === id) this.passHost();
-    if (this.phase !== 'lobby' && this.present().length < 2) return this.toLobby();
-    this.game?.gone?.(id);
+    this.menu.refresh();
+    if (this.phase !== 'lobby' && this.present().length < 2) return this.giveUp();
+    this.busy?.gone?.(id);
     this.advanceIfReady();
   }
 
@@ -144,14 +162,27 @@ export class Table {
     if (this.phase === 'lobby' && Object.hasOwn(GAMES, game ?? '')) this.pick = game;
   }
 
-  /** A card of their own for the chosen game; nobody else sees it until it comes out. */
-  addOwn(id, rawA, rawB) {
-    const card = this.phase === 'lobby' ? GAMES[this.pick].own(rawA, rawB) : null;
-    const there = this.ownOf(this.pick);
+  /** One game or a whole soirée. */
+  setMode(mode) {
+    if (this.phase !== 'lobby' || (mode !== 'game' && mode !== 'soiree')) return;
+    this.mode = mode;
+    this.menu.refresh();
+  }
+
+  /** The host changes the menu: before the soirée, or between two games. */
+  cook(m) {
+    if (this.mode === 'soiree' && ['lobby', 'chef', 'dish', 'tally'].includes(this.phase)) this.menu.act(m);
+  }
+
+  /** A card of their own for a game; nobody else sees it until it comes out. */
+  addOwn(id, rawA, rawB, game = this.pick) {
+    if (this.phase !== 'lobby' || !Object.hasOwn(GAMES, game)) return;
+    const card = GAMES[game].own(rawA, rawB);
+    const there = this.ownOf(game);
     if (!card || this.own.length >= MAX_OWN) return;
     if (there.filter((o) => o.by === id).length >= MAX_OWN_EACH) return;
     if (there.some((o) => o.a === card.a && o.b === card.b)) return;
-    this.own.push({ n: this.nextOwn++, by: id, game: this.pick, ...card });
+    this.own.push({ n: this.nextOwn++, by: id, game, ...card });
   }
 
   dropOwn(id, n) {
@@ -179,6 +210,29 @@ export class Table {
     if (p) p.score = points;
   }
 
+  // ---------- what a soirée changes in a game ----------
+
+  /** The settings a game is played with. */
+  rules(game) {
+    const { now } = this.evening ?? {};
+    return now?.game === game ? now.settings : this.settings[game];
+  }
+
+  /** Does this player hold this card of the chef? */
+  holds(card, id) {
+    return Boolean(this.evening?.holds(card, id));
+  }
+
+  /** The chef, if they hold this card. */
+  holderOf(card) {
+    const chef = this.evening?.now?.chef ?? null;
+    return chef !== null && this.holds(card, chef) ? chef : null;
+  }
+
+  secondsFor(id, seconds) {
+    return this.evening?.secondsFor(id, seconds) ?? seconds;
+  }
+
   // ---------- flow ----------
 
   shuffle(list) {
@@ -195,43 +249,71 @@ export class Table {
     this.deadline = seconds ? this.now() + seconds * 1000 : null;
   }
 
+  /** How many people must be awake to begin. */
+  get least() {
+    return this.mode === 'soiree' ? 3 : GAMES[this.pick].minPlayers;
+  }
+
   start() {
-    const Game = GAMES[this.pick];
     if (this.phase !== 'lobby') return;
-    if (this.present().filter((p) => p.connected).length < Game.minPlayers) return;
+    if (this.present().filter((p) => p.connected).length < this.least) return;
+    if (this.mode === 'game') return this.launch(this.pick);
+    if (!this.menu.dishes.length) return;
+    this.evening = new Evening(this);
+    this.evening.begin();
+  }
+
+  launch(game) {
     for (const p of this.present()) p.score = 0;
-    this.game = new Game(this);
+    this.game = new GAMES[game](this);
     this.game.start();
   }
 
   act(id, m) {
-    if (!this.game) return;
-    this.game.act(id, m);
+    if (!this.busy) return;
+    this.busy.act(id, m);
     this.advanceIfReady();
   }
 
   isDone(id) {
-    return !this.game || !this.players.get(id)?.playing || this.game.isDone(id);
+    if (this.game) return !this.players.get(id)?.playing || this.game.isDone(id);
+    return !this.evening || this.evening.isDone(id);
   }
 
   advanceIfReady() {
     // Closing a phase can open one that nobody has anything to do in.
     for (let step = null; step !== this.step;) {
       step = this.step;
-      if (this.game?.waiting() && this.present().every((p) => this.isDone(p.id))) this.game.close();
+      if (this.busy?.waiting() && this.present().every((p) => this.isDone(p.id))) this.busy.close();
     }
   }
 
   /** Goes on without those who are still busy. */
   skip() {
-    if (!this.game?.waiting()) return;
-    this.game.close();
+    if (!this.busy?.waiting()) return;
+    this.busy.close();
     this.advanceIfReady();
   }
 
   next() {
-    this.game?.next();
+    this.busy?.next();
     this.advanceIfReady();
+  }
+
+  clearGame() {
+    this.game = null;
+    for (const p of this.players.values()) Object.assign(p, { score: 0, playing: false });
+  }
+
+  /** A game is over: back to the lobby, or on with the soirée. */
+  over() {
+    if (this.evening) this.evening.served(); else this.toLobby();
+  }
+
+  /** Nearly everybody has left. */
+  giveUp() {
+    if (!this.evening) this.toLobby();
+    else if (this.phase !== 'end') this.evening.finish();
   }
 
   toLobby() {
@@ -240,12 +322,19 @@ export class Table {
       else Object.assign(p, { score: 0, playing: false });
     }
     this.game = null;
+    this.evening = null;
     this.enter('lobby');
+    this.menu.refresh();
   }
 
-  /** The host stops the game before its end. */
-  stop() {
-    if (this.phase !== 'lobby') this.toLobby();
+  /** The host stops before the end. In a soirée: 'count' the points of this game as they
+   *  are, 'void' them, or close the kitchen ('all'). */
+  stop(how) {
+    if (this.phase === 'lobby') return;
+    if (!this.evening) return this.toLobby();
+    if (how === 'all') return this.phase === 'end' ? this.toLobby() : this.evening.finish();
+    if (this.game) this.evening.served(how === 'count');
+    this.advanceIfReady();
   }
 
   /** Called every second. Returns true when something changed. */
@@ -265,13 +354,14 @@ export class Table {
     return {
       code: this.code,
       host: this.hostId,
+      mode: this.mode,
       pick: this.pick,
       phase: this.phase,
       step: this.step,
-      settings: this.settings[this.pick],
+      settings: this.rules(this.pick),
       lang: this.lang,
       remaining: this.deadline ? Math.max(0, this.deadline - this.now()) : null,
-      players: [...this.players.values()].filter((p) => !p.left || this.game?.mentions(p.id)).map((p) => ({
+      players: [...this.players.values()].filter((p) => !p.left || this.busy?.mentions(p.id)).map((p) => ({
         id: p.id, name: p.name, head: p.head, score: p.score, left: p.left,
         connected: p.connected, playing: p.playing, done: this.isDone(p.id),
       })),
@@ -280,31 +370,38 @@ export class Table {
 
   /** What one phone is allowed to see. */
   view(id) {
-    if (!this.game) return { t: 'state', you: id, tv: this.tvOn, ...this.common(), ...this.menu(id) };
     return {
       t: 'state',
       you: id,
       tv: this.tvOn,
       ...this.common(),
-      ...this.game.view(id),
+      ...this.evening?.common(),
+      ...(this.game ? this.game.view(id) : { ...this.choices(id), ...this.evening?.view(id) }),
     };
   }
 
-  /** What there is to choose before the game. */
-  menu(id) {
-    const own = this.ownOf(this.pick);
+  /** What there is to choose before a game, or before and during a soirée. */
+  choices(id) {
+    const v = { games: Object.values(GAMES).map((G) => ({ key: G.key, min: G.minPlayers, options: G.options ?? null })) };
+    if (this.mode === 'soiree') v.menu = this.menu.view();
+    if (this.phase !== 'lobby') return v;
+    const own = {};
+    for (const o of this.own) own[o.game] = (own[o.game] ?? 0) + 1;
     return {
-      games: Object.values(GAMES).map((G) => ({ key: G.key, min: G.minPlayers })),
-      options: GAMES[this.pick].options ?? null,
+      ...v,
+      least: this.least,
       minutes: Math.max(1, GAMES[this.pick].minutes(this.settings[this.pick], this.present().length)),
-      own: own.length,
-      myOwn: own.filter((o) => o.by === id).map(({ n, a, b }) => ({ n, a, b })),
+      own,
+      myOwn: this.own.filter((o) => o.by === id).map(({ n, game, a, b }) => ({ n, game, a, b })),
     };
   }
 
   /** What the whole room may see: never anybody's secret. */
   tvView() {
-    return { t: 'table', ...this.common(), ...this.game?.tvView() };
+    return {
+      t: 'table', ...this.common(), ...this.evening?.common(), ...this.game?.tvView(),
+      ...(this.mode === 'soiree' && !this.game ? { menu: this.menu.view() } : {}),
+    };
   }
 
   // ---------- after a restart ----------
@@ -328,6 +425,9 @@ export class Table {
       nextOwn: this.nextOwn,
       used: Object.fromEntries(Object.entries(this.used).map(([k, set]) => [k, [...set]])),
       game: this.game?.save() ?? null,
+      mode: this.mode,
+      menu: this.menu.save(),
+      evening: this.evening?.save() ?? null,
     };
   }
 
@@ -350,6 +450,13 @@ export class Table {
     // Everybody needs a moment to find their place again.
     // Whoever was writing gets a moment to find their words again. Against the clock, a restart is no gift.
     if (data.remaining !== null) table.deadline = now + Math.max(data.remaining, table.phase === 'turn' ? 5_000 : 30_000);
+    // Tables saved before there were soirées know nothing about them.
+    table.mode = data.mode ?? 'game';
+    if (data.menu) table.menu.load(data.menu);
+    if (data.evening) {
+      table.evening = new Evening(table);
+      table.evening.load(data.evening);
+    }
     if (data.game) {
       table.game = new GAMES[data.pick](table);
       table.game.load(data.game);

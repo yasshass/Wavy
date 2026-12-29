@@ -427,6 +427,102 @@ button.cell:disabled{cursor:default}
 .verdict .sign{width:64px;height:64px;flex:none}
 .verdict h1{font-size:32px}
 
+/* ---- a soirée ---- */
+.mode legend{font:26px/1.1 var(--display);margin-bottom:8px}
+.mode .choices{background:#fff;color:var(--ink)}
+.mode .choices span{min-height:54px;font:23px/1.2 var(--display)}
+.mode:disabled .choices :checked+span{background:var(--sun)}
+.menucard{display:grid;gap:12px}
+.menucard header{margin:0;justify-content:flex-start}
+.menucard header h2{flex:1}
+.menucard header .sign{width:42px;height:42px;flex:none;transform:rotate(-8deg)}
+.dishes{display:grid;gap:9px}
+.dish{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:9px 12px 15px;border:var(--edge);border-radius:18px;background:#fff;color:var(--ink);text-align:start;overflow:hidden}
+.dish.bowl{background:var(--sky)}.dish.sweet{background:#ffb3cf}
+.dish.done{opacity:.5}
+.dish.now{box-shadow:0 0 0 4px var(--sun)}
+.dish .pics{display:grid;place-items:center;overflow:visible;flex:none}
+.dish .pics .pic{width:44px;height:44px}
+.dish .many{grid-template-columns:1fr 1fr 1fr;gap:3px;place-items:center;border:0}
+.dish .many .pic{width:16px;height:16px}
+.dish .what{display:grid;gap:1px}
+.dish b{font:22px/1.15 var(--display)}
+.dish small{line-height:1.35;font-weight:500}
+.dish .lack{color:#a5121b;font-weight:700}
+.dish .worth{text-align:center}
+.dish .worth b{display:block;font-size:27px;line-height:1}
+.share{position:absolute;inset-inline-start:0;bottom:0;height:7px;background:var(--orange)}
+.bowl .share{background:var(--door)}.sweet .share{background:var(--boug)}
+.adders{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.adders:empty{display:none}
+.second.small{min-height:46px;padding:4px 10px;font-size:15px}
+.fair{font-weight:600;text-align:center;font-size:15px}
+.fair.not{color:#a5121b}
+.sheet .inside{padding:0;gap:16px}
+.sheet .hint{color:var(--soft)}
+.stepper{display:grid;grid-template-columns:minmax(0,1fr) 50px 3.2em 50px;align-items:center;text-align:center}
+.stepper b:first-child{text-align:start;font-weight:600}
+.stepper button{height:50px;padding:0;border:var(--edge);border-radius:15px;background:var(--sun);font:30px/1 var(--display)}
+.stepper .num{font:28px/1 var(--display)}
+.switch{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:12px;cursor:pointer}
+.switch input{position:absolute;opacity:0;pointer-events:none}
+.switch i{width:56px;height:34px;border:var(--edge);border-radius:17px;background:#e4e9f0;position:relative}
+.switch i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .15s}
+.switch :checked+i{background:var(--sun)}
+.switch :checked+i::after{transform:translateX(-22px)}
+[dir=ltr] .switch :checked+i::after{transform:translateX(22px)}
+.switch :focus-visible+i{outline:4px solid var(--orange);outline-offset:3px}
+.switch b,.switch small{display:block}
+.switch small{color:var(--soft);font-weight:500;line-height:1.4}
+
+.chefhead{position:relative;display:inline-block;padding-top:54px}
+.chefhead .sign{position:absolute;top:0;left:50%;width:86px;height:86px;margin-left:-43px;transform:rotate(-6deg);z-index:1}
+.chefhead .huge{width:124px;height:124px}
+.chefwait{text-align:center;padding:4px 0}
+.choose{gap:12px}
+.choose .ask{margin-bottom:2px}
+.chefcards{display:grid;gap:12px}
+.chefcard{display:grid;gap:7px;padding:9px 12px;border:var(--edge);border-radius:20px;background:#fff;color:var(--ink);text-align:start;box-shadow:var(--drop);transition:transform .12s}
+.chefcard:nth-child(odd){transform:rotate(-.8deg)}.chefcard:nth-child(even){transform:rotate(.7deg)}
+.chefcard[aria-pressed=true],.value[aria-pressed=true]{background:var(--sun)}
+.chefcard[aria-pressed=true]{transform:scale(1.02)}
+.which{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.which .pic{width:42px;height:42px}
+.which b{font:25px/1.1 var(--display)}
+.which .printed{font-size:34px}
+.effect{display:grid;padding:5px 12px 7px;border-radius:12px;background:#24663a;color:#fff;line-height:1.3}
+.effect.risk{background:var(--boug-deep)}
+.effect b{font:21px/1.25 var(--display)}
+.effect small{font-weight:500}
+.values{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px}
+.value{padding:8px 6px;border:var(--edge);border-radius:18px;background:#fff;color:var(--ink);box-shadow:var(--drop)}
+.value b{display:block;font:40px/1 var(--display)}
+.value small{font-weight:600;line-height:1.3;display:block}
+.play>.banner,.dock>.banner{color:var(--ink);background:#fff}
+.dock>.banner{background:var(--sun)}
+.stage .banner{color:var(--ink);background:var(--sun);margin-bottom:8px}
+.served .by,.chefwait .by{color:inherit;font-size:20px}
+.mid{text-align:center}
+.platter{position:relative;width:150px;height:150px;margin:4px auto 6px}
+.platter .pic{position:relative;width:88px;height:88px;margin:36px auto 0;opacity:0;transform:scale(.4);transition:transform .35s cubic-bezier(.3,1.6,.6,1) .12s,opacity .2s .1s}
+.platter::before{content:'';position:absolute;inset:8px 0 -4px;border:var(--edge);border-radius:50%;background:#fff}
+.platter .sign{position:absolute;inset:6px 0 auto;width:150px;height:150px;transition:transform .5s,opacity .4s .15s}
+.lifted .platter .pic{opacity:1;transform:none}
+.lifted .platter .sign{opacity:0;transform:translate(46px,-70px) rotate(24deg)}
+.onTable{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}
+.onTable>*{padding:3px 14px;border:var(--edge);border-radius:14px;background:#fff;color:var(--ink);font-weight:600}
+.onTable b{background:var(--sun);font:23px/1.4 var(--display)}
+.onTable b:first-child:not(:nth-last-child(2)){background:#ffb3cf}
+.fromchef{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px;width:100%;padding:10px 12px;border:var(--edge);border-radius:20px;background:#fff;color:var(--ink);text-align:start}
+.fromchef .effect{grid-column:1/-1}
+.fromchef span>b,.fromchef span>small{display:block;line-height:1.35}
+.team .moves{display:flex;align-items:center;gap:6px;min-height:44px;padding:2px 9px;border:var(--edge);border-radius:13px;background:var(--sun);font-weight:600;max-width:100%}
+.won li{display:flex;align-items:center;gap:10px;min-height:50px;padding:4px 12px;font-weight:600}
+.won li>span:first-of-type{flex:1}
+.won .pic{width:32px;height:32px}
+.won .pals{margin:0 0 0 4px;overflow:visible;padding-inline-end:4px}
+.won b{font:24px/1 var(--display);min-width:1.8em;text-align:end}
+
 dialog{width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:var(--edge);border-radius:24px;background:#fff;color:var(--ink);overflow:auto}
 dialog::backdrop{background:#0b1b33b8}
 .sheet{display:grid;gap:14px;padding:22px 18px 16px}
@@ -444,7 +540,8 @@ dialog::backdrop{background:#0b1b33b8}
   .stage.idle .huge{width:96px;height:96px}.stage.idle .ask{font-size:32px}.wordcard{padding:12px 10px}.act .label{font-size:15px;line-height:1.3}
   .play .waitlist .head{width:36px;height:36px}.waitlist li{width:52px;font-size:12px}.stick{padding:8px 0 2px}
 }
-@media (max-height:600px){.stage.idle .huge{width:78px;height:78px}.clock.big{height:38px}.clock.big .num{line-height:36px}.wordcard strong{font-size:min(9vw,32px)}.mates:not(.pairs){grid-template-columns:1fr 1fr}.mates button,.mates.pairs button{min-height:48px;padding:2px 8px;gap:7px;font-size:18px}.mates .head{width:32px;height:32px}
+@media (max-height:720px){.chefhead .huge{width:92px;height:92px}.chefhead{padding-top:46px}.chefhead .sign{width:66px;height:66px;margin-left:-33px}.choose{gap:8px}.chefcards{gap:8px}.chefcard{padding:6px 10px;gap:4px}.which .pic{width:32px;height:32px}.which b{font-size:22px}.effect{padding:2px 10px 4px}.effect b{font-size:18px}.value b{font-size:30px}.value{padding:5px}.platter,.platter .sign{width:112px;height:112px}.platter .pic{width:64px;height:64px;margin-top:26px}}
+@media (max-height:600px){.effect{display:block}.effect b{display:block}.effect small{font-size:13px}.choose .tip{font-size:14px}.chefcard{padding:4px 9px 6px}.chefcards{gap:9px}.stage.idle .huge{width:78px;height:78px}.clock.big{height:38px}.clock.big .num{line-height:36px}.wordcard strong{font-size:min(9vw,32px)}.mates:not(.pairs){grid-template-columns:1fr 1fr}.mates button,.mates.pairs button{min-height:48px;padding:2px 8px;gap:7px;font-size:18px}.mates .head{width:32px;height:32px}
   .no{margin-top:8px;gap:5px}.no li{padding:2px 6px;font-size:15px}.horns{gap:7px}.horns button{min-height:50px;font-size:19px}.horns .top{font-size:24px}.halves button{min-height:66px}.boxes>*{min-height:44px;font-size:20px;min-width:60px;padding:2px 9px}.boxes{gap:6px}
   .serr{gap:6px}.serr .news{min-height:32px;padding:1px 10px;font-size:15px}.hintline{padding:2px 12px}.hintline strong{font-size:27px}.hintline .num{min-width:34px;height:34px;font-size:22px}.left2 b,.left2 .num{line-height:1.25}
   .top{min-height:56px}.play .waitlist li{width:auto}.play .waitlist li span{display:none}.steps .head{width:28px;height:28px}

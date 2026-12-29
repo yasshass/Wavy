@@ -21,6 +21,13 @@ export class Turns {
 
   static cards = [];
 
+  /** For a soirée, see mouja.js: how it gets longer, how far apart it puts people, which cards it knows. */
+  static lengths = [{}];
+
+  static twists = [];
+
+  static gap() { return 1; }
+
   static defaults() {
     return Object.fromEntries(Object.entries(this.options).map(([k, o]) => [k, o.many ? [...o.value] : o.value]));
   }
@@ -52,7 +59,7 @@ export class Turns {
 
   constructor(table) {
     this.table = table;
-    this.settings = table.settings[this.constructor.key];
+    this.settings = table.rules(this.constructor.key);
     this.round = 0;
     this.rounds = this.settings.rounds;
     this.teams = []; // { score, delta, ids }: the next to play comes first
@@ -68,6 +75,7 @@ export class Turns {
     this.deltas = {}; // points of each player in this round
     this.stars = {}; // in teams: what each player brought
     this.screen = false; // was there a TV when the turn began?
+    this.time = this.settings.seconds; // of this turn: a card can make it longer or shorter
   }
 
   // ---------- cards ----------
@@ -241,7 +249,8 @@ export class Turns {
   begin() {
     this.screen = this.table.tvOn;
     this.deal();
-    this.table.enter('turn', this.settings.seconds);
+    this.time = this.table.secondsFor(this.actor, this.settings.seconds);
+    this.table.enter('turn', this.time);
   }
 
   /** The card is over: write down how, then deal the next one. */
@@ -323,7 +332,7 @@ export class Turns {
     if (phase === 'teams' && this.ready()) this.startRound();
     else if (phase === 'recap') this.leaveRecap();
     else if (phase === 'scores') this.startRound();
-    else if (phase === 'final') this.table.toLobby();
+    else if (phase === 'final') this.table.over();
   }
 
   mentions(id) {
@@ -346,6 +355,7 @@ export class Turns {
     const actor = id === this.actor;
     const isHost = id === this.table.hostId;
     if (phase === 'teams') {
+      if (this.arranger) return this.arrange(id, m);
       if (m.do === 'mix' && isHost) this.mix();
       const side = at(this.teams, m.side);
       if (m.do === 'side' && side) {
@@ -360,6 +370,19 @@ export class Turns {
       if (m.do === 'go') this.leaveRecap();
       if (m.do === 'fix' && at(this.log, m.i)) this.fix(this.log[m.i], m, actor);
     }
+  }
+
+  /** The chef whose card lets them make the teams, if there is one. */
+  get arranger() {
+    const chef = this.table.holderOf('for9a');
+    return this.round === 0 && this.here(chef) ? chef : null;
+  }
+
+  arrange(id, m) {
+    const side = at(this.teams, m.side);
+    if (id !== this.arranger || m.do !== 'put' || !side || !this.here(m.id)) return;
+    for (const t of this.teams) t.ids = t.ids.filter((x) => x !== m.id);
+    side.ids.push(m.id);
   }
 
   /** During the turn. By default the performer says who found it, or passes. */
@@ -399,7 +422,7 @@ export class Turns {
     const { phase } = this.table;
     const live = phase === 'turn' || phase === 'recap';
     const now = live ? this.tally() : { team: 0, who: {} };
-    const v = { round: this.round, rounds: this.rounds, actor: this.actor, side: this.side, seconds: this.settings.seconds };
+    const v = { round: this.round, rounds: this.rounds, actor: this.actor, side: this.side, seconds: phase === 'turn' ? this.time : this.settings.seconds };
     if (this.constructor.inTeams) {
       v.teams = this.teams.map((t, i) => {
         const more = i === this.side ? now.team : 0;
@@ -407,7 +430,7 @@ export class Turns {
       });
     }
     const points = this.constructor.inTeams ? now.team : now.who[this.actor] ?? 0;
-    if (phase === 'teams') v.even = this.ready();
+    if (phase === 'teams') Object.assign(v, { even: this.ready(), arranger: this.arranger });
     if (phase === 'turn') {
       const last = this.log.at(-1);
       v.turn = { n: this.n, points, last: last ? { n: this.log.length, ...this.told(last, this.log.length - 1) } : null };
@@ -432,7 +455,7 @@ export class Turns {
 
   // ---------- after a restart ----------
 
-  static kept = ['round', 'rounds', 'teams', 'side', 'left', 'order', 'queue', 'actor', 'deck', 'card', 'n', 'log', 'deltas', 'stars', 'screen'];
+  static kept = ['round', 'rounds', 'teams', 'side', 'left', 'order', 'queue', 'actor', 'deck', 'card', 'n', 'log', 'deltas', 'stars', 'screen', 'time'];
 
   save() {
     return structuredClone(Object.fromEntries(this.constructor.kept.map((k) => [k, this[k]])));

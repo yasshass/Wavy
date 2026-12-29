@@ -56,16 +56,23 @@
     mathal: '<rect x="3" y="8" width="24" height="20" rx="6" fill="#fff" ' + line + '/><rect x="33" y="8" width="28" height="20" rx="6" fill="#ffc21a" ' + line + '/><rect x="3" y="36" width="34" height="20" rx="6" fill="#ff7a2f" ' + line + '/><rect x="43" y="36" width="18" height="20" rx="6" fill="#fff" ' + line + '/>'
   };
 
-  // Behind the shutters: people of a team, a sleeping cat, a pot about to boil over. And the captain's cap.
+  // Behind the shutters: people of a team, a sleeping cat, a pot about to boil over. The captain's cap.
+  // For a soirée: the hat of the chef, and the lid that hides the next dish.
   var signs = {
     0: heads[5].art,
     1: heads[1].art,
     cat: '<path d="M22 22L42 40H78L98 22V72Q92 108 60 108 28 108 22 72Z" fill="#5d6b80" ' + line + '/><path d="M36 64q8 8 16 0M68 64q8 8 16 0M60 74v6M52 84q8 6 16 0M12 74l18 2M12 88l18-4M108 74l-18 2M108 88l-18-4" fill="none" ' + line + '/><text x="86" y="16" font-family="Lalezar" font-size="34" fill="#0b1b33">z</text>',
     pot: heads[2].art,
+    toque: '<path d="M28 68Q4 62 8 40 14 20 36 24 44 4 62 6 82 4 88 24 110 22 113 42 112 62 92 68V104Q60 114 28 104Z" fill="#fff" ' + line + '/><path d="M28 84Q60 94 92 84V104Q60 114 28 104Z" fill="#ffc21a" ' + line + '/><path d="M46 44v20M62 40v26M78 44v20" fill="none" ' + line + '/>',
+    cloche: '<circle cx="60" cy="24" r="9" fill="#ffc21a" ' + line + '/><path d="M10 88Q14 32 60 32 106 32 110 88Z" fill="#dfe6ee" ' + line + '/><path d="M28 74Q32 50 52 44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M2 88H118V100Q60 110 2 100Z" fill="#b9c8d8" ' + line + '/>',
     cap: '<path d="M10 52Q6 22 60 14 114 22 110 52L98 70H22Z" fill="#fff" ' + line + '/><path d="M22 68H98V88H22Z" fill="#1463b8" ' + line + '/><path d="M16 88Q60 78 104 88 96 108 60 108 24 108 16 88Z" fill="#0b1b33" ' + line + '/><circle cx="60" cy="50" r="12" fill="#ffc21a" ' + line + '/>'
   };
 
+  // Where the hat of a chef sits, in parts of the height of a head: most of them are tall, two are flat.
+  var flat = { dallaa: 0.24, sardina: 0.2 };
+
   window.ART = {
+    brow: function (i) { return flat[heads[i].key] || 0; },
     sign: function (key, cls) { return svg('-2 -8 124 126', 'sign ' + (cls || ''), '', signs[key]); },
     heads: heads,
     teams: teams,

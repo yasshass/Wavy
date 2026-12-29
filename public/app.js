@@ -2,6 +2,7 @@ import { t, has, getLang, setLang, isolate } from './i18n.js';
 import { createDial, svg } from './dial.js';
 import { h, said, art, headOf, hostArt, plus } from './ui.js';
 import { turnScreens } from './turns.js';
+import { wallScreens } from './serr.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
 // ---------- small helpers ----------
@@ -475,15 +476,18 @@ function moujaSettings() {
   };
 }
 
-/** The games against the clock say themselves what can be chosen. */
-const OPTION_NAMES = { rounds: 'turnsEach', seconds: 'seconds', words: 'words', passes: 'passes', teams: 'teams', minus: 'minus' };
-const optionLabel = (v) => (typeof v === 'number' ? String(v) : t(typeof v === 'boolean' ? `minus_${v}` : v));
+/** The other games say themselves what can be chosen. Here is how it is called. */
+const optionName = (k) => {
+  if (k === 'rounds') return S.pick === 'serr' ? 'rounds' : 'turnsEach';
+  return k === 'seconds' && S.pick === 'serr' ? 'sideSeconds' : k;
+};
+const optionLabel = (k, v) => (typeof v === 'boolean' ? t(`${k}_${v}`) : typeof v === 'string' ? t(v) : k === 'seconds' && !v ? t('off') : String(v));
 
 function settingsBox() {
   if (!S.options) return moujaSettings();
   const whose = h('p.hint');
   const rows = Object.entries(S.options).map(([k, o]) => {
-    const row = choice(OPTION_NAMES[k], o.from.map((v) => [v, optionLabel(v)]), (v) => {
+    const row = choice(optionName(k), o.from.map((v) => [v, optionLabel(k, v)]), (v) => {
       if (o.many && !v.length) row.set(S.settings[k], true); else configure({ [k]: v });
     }, { many: o.many });
     return [k, row];
@@ -493,7 +497,9 @@ function settingsBox() {
     el: box.el,
     update() {
       const s = S.settings;
-      box.say(`${s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds })} · ${t('secondsIs', { n: s.seconds })}`);
+      box.say(S.pick === 'serr'
+        ? `${t('roundsIs', { n: s.rounds })} · ${t('wordsIs', { n: s.words })}`
+        : `${s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds })} · ${t('secondsIs', { n: s.seconds })}`);
       whoseSettings(whose);
       for (const [k, row] of rows) row.set(s[k], amHost());
     },
@@ -503,6 +509,7 @@ function settingsBox() {
 /** What a card of their own is made of, for each game: the fields and how long they can be. */
 const OWN = {
   mouja: { title: 'ownScales', add: 'add', fields: { endA: 28, endB: 28 }, line: true },
+  serr: { title: 'ownWords', add: 'addCard', fields: { ownShutter: 14 } },
   fisa3: { title: 'ownWords', add: 'addCard', fields: { ownWord: 28 } },
   mamnou3: { title: 'ownWords', add: 'addCard', fields: { ownSecret: 28, ownNo: 100 } },
   wraya: { title: 'ownCards', add: 'addCard', fields: { ownWho: 28, ownDoes: 28 } },
@@ -546,7 +553,7 @@ function ownBox() {
 }
 
 const gameArt = (key) => art(window.ART.game(key));
-const TEAM_GAMES = ['fisa3', 'mamnou3'];
+const TEAM_GAMES = ['serr', 'fisa3', 'mamnou3'];
 const about = (g) => `${t('from', { n: g.min })} · ${t(TEAM_GAMES.includes(g.key) ? 'inTeams' : 'alone')}`;
 
 /** The menu: one line for each game. */
@@ -869,7 +876,7 @@ function final() {
       h('div.winner', h('div', winners.map((p) => headOf(p, winners.length > 2 ? 'big' : 'huge'))),
         said('h1', t('win', { name: winners.map((p) => isolate(p.name)).join(t('and')) })),
         h('p.tip', t('prize'))),
-      ranking(), foot),
+      ranking(), turns.stars(), foot),
     update,
   };
 }
@@ -878,7 +885,8 @@ const turns = turnScreens({
   state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
   send, player, amHost, dialog, hostButton, hostFoot, nextStep, ranking, rain,
 });
-const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens };
+const walls = wallScreens({ state: () => S, drafts: () => drafts, send, player, amHost, hostFoot, nextStep, clock });
+const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens };
 const screenOf = () => (S.teams && turns.teamScreens[S.phase]) || SCREENS[S.phase];
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
@@ -889,7 +897,7 @@ function screenKey() {
   if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
   if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
   if (S.phase === 'lobby') parts.push(S.pick);
-  parts.push(turns.key());
+  parts.push(turns.key(), walls.key());
   return parts.join(' ');
 }
 
@@ -899,7 +907,7 @@ function paint() {
   const { body } = document;
   const { phase } = screen;
   body.dataset.phase = phase;
-  body.dataset.ground = phase === 'turn' ? turns.ground() : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 

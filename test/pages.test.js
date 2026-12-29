@@ -1,12 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { HEADS } from '../table.js';
 import { THEMES } from '../scales.js';
 import { STRINGS } from '../public/i18n.js';
 import { GAMES } from '../games/index.js';
 
 const read = (name) => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+
+test('every script of the pages can be read', () => {
+  const folder = fileURLToPath(new URL('../public/', import.meta.url));
+  for (const name of readdirSync(folder).filter((x) => x.endsWith('.js'))) execFileSync(process.execPath, ['--check', folder + name], { stdio: 'pipe' });
+});
 
 test('every text of the phones exists in both scripts, with the same blanks to fill', () => {
   const blanks = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join();
@@ -19,7 +26,7 @@ test('every text of the phones exists in both scripts, with the same blanks to f
 });
 
 test('every text the phone app asks for exists', () => {
-  const app = read('app.js') + read('turns.js');
+  const app = read('app.js') + read('turns.js') + read('serr.js');
   const asked = [...app.matchAll(/\bt\('(\w+)'/g)].map((m) => m[1]);
   assert.ok(asked.length > 90);
   for (const key of asked) assert.ok(STRINGS[key], key);
@@ -32,20 +39,24 @@ test('every game has its name, its rules, its choices and its drawing', () => {
   for (const G of Object.values(GAMES)) {
     for (const key of [G.key, `${G.key}Sub`, `${G.key}How1`, `${G.key}How4`]) assert.ok(STRINGS[key], key);
     assert.ok(window.ART.game(G.key).includes('<path') || window.ART.game(G.key).includes('<rect'), G.key);
-    for (const o of Object.values(G.options ?? {})) {
-      for (const v of o.from) if (typeof v !== 'number') assert.ok(STRINGS[typeof v === 'boolean' ? `minus_${v}` : v], String(v));
+    for (const [k, o] of Object.entries(G.options ?? {})) {
+      for (const v of o.from) if (typeof v !== 'number') assert.ok(STRINGS[typeof v === 'boolean' ? `${k}_${v}` : v], String(v));
     }
-    if (!G.options) continue;
+    if (!G.options || G.key === 'serr') continue;
     for (const key of G.key === 'fisa3' ? ['do_say', 'do_one', 'do_mime', 'pass_say', 'pass_one', 'pass_mime'] : [`do_${G.key}`]) assert.ok(STRINGS[key], key);
     assert.ok(STRINGS[`mate_${G.key}`]);
     if (G.inTeams) assert.ok(STRINGS[`rival_${G.key}`]);
   }
 });
 
-test('the TV has its words for the timed games in both scripts', () => {
+test('the TV has its words for the other games in both scripts', () => {
   const window = {};
-  new Function('window', read('tv-turns.js'))(window);
-  const { texts, says } = window.turnsOnTv;
+  new Function('window', read('tv-turns.js') + read('tv-serr.js'))(window);
+  const texts = { ...window.turnsOnTv.texts, ...window.wallOnTv.texts };
+  const says = { ...window.turnsOnTv.says, ...window.wallOnTv.says };
+  // One file must not take the words of the other.
+  assert.equal(Object.keys(texts).length, Object.keys(window.turnsOnTv.texts).length + Object.keys(window.wallOnTv.texts).length);
+  assert.equal(Object.keys(says).length, Object.keys(window.turnsOnTv.says).length + Object.keys(window.wallOnTv.says).length);
   for (const [key, pair] of [...Object.entries(texts), ...Object.entries(says).flatMap(([k, list]) => list.map((x) => [k, x]))]) {
     assert.ok(pair.length === 2 && /[\u0600-\u06ff]/.test(pair[0]) && !/[\u0600-\u06ff]/.test(pair[1]), key);
     assert.equal(pair[0].includes('{a}'), pair[1].includes('{a}'), key);
@@ -62,7 +73,7 @@ test('there is a head for every seat', () => {
 
 // TV browsers stay at the version they were sold with; Chrome 38 stops at the first new word.
 test('the TV files only use what a 2014 browser understands', () => {
-  for (const name of ['tv.js', 'tv-turns.js', 'tv-test.js', 'art.js', 'old.js']) {
+  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-test.js', 'art.js', 'old.js']) {
     const code = read(name).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
     for (const word of [/\b(const|let|class|async|await)\s/, /=>/, /`/, /\.\.\.\w/, /\bfetch\(/, /Object\.(assign|entries|values)/, /\.includes\(/, /\.(append|remove|replaceChildren)\(/]) {
       assert.ok(!word.test(code), `${name} uses ${word}`);

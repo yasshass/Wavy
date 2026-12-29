@@ -73,7 +73,7 @@ test('the host picks the game, and each game keeps its settings', () => {
   room.configure({ seconds: 30 });
   assert.equal(room.settings.wraya.seconds, 90, 'not a choice of this game');
   const v = room.view(ids[0]);
-  assert.deepEqual(v.games.map((g) => g.key), ['mouja', 'fisa3', 'mamnou3', 'wraya', 'mathal']);
+  assert.deepEqual(v.games.map((g) => g.key), ['mouja', 'serr', 'fisa3', 'mamnou3', 'wraya', 'mathal']);
   assert.ok(v.minutes > 0);
   room.choose('mamnou3');
   assert.ok(room.view(ids[0]).options.seconds.from.includes(60));
@@ -459,8 +459,8 @@ test('the host can stop a game and choose another one', () => {
   assert.equal(room.view(ids[0]).pick, 'mathal');
 });
 
-test('full tables of every game reach the end, with 3 to 12 people and random taps', () => {
-  for (const G of Object.values(GAMES).filter((x) => x.key !== 'mouja')) {
+test('full tables of every timed game reach the end, with 3 to 12 people and random taps', () => {
+  for (const G of Object.values(GAMES).filter((x) => !['mouja', 'serr'].includes(x.key))) {
     for (const n of [G.minPlayers, 7, MAX_PLAYERS]) {
       const { room, ids } = table(G.key, n, { words: 12, rounds: 2, teams: 4 });
       room.start();

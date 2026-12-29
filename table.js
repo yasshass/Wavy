@@ -115,6 +115,7 @@ export class Table {
     if (this.phase === 'lobby') this.players.delete(id);
     if (this.hostId === id) this.passHost();
     if (this.phase !== 'lobby' && this.present().length < 2) return this.toLobby();
+    this.game?.gone?.(id);
     this.advanceIfReady();
   }
 

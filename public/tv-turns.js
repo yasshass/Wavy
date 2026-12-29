@@ -221,15 +221,16 @@
             x.ids.map(function (id) {
               var p = person(id);
               var name = tv.label('span.palname', p.name);
-              name.style.maxWidth = wide - tall - 44 + 'px';
-              return h('div.pal', { height: tall, lineHeight: tall - 2, fontSize: Math.min(28, tall * 0.42) }, head(p, tall - 12), name);
+              var leads = s().captains && s().captains[i] === id;
+              name.style.maxWidth = wide - tall - (leads ? 44 + tall : 44) + 'px';
+              return h('div.pal', { height: tall, lineHeight: tall - 2, fontSize: Math.min(28, tall * 0.42) }, head(p, tall - 12), name, leads && drawn('span.leads', { width: tall - 18, height: tall - 18 }, ART.sign('cap')));
             })));
         });
       }, [
         h('h1.big.at.mid', { left: 60, top: 30, width: 1160, fontSize: 74 }, t('teamsTitle')),
         box,
         tv.host(60, 590, 120, tv.quip('teams'), { left: 200, top: 600, width: 480 }),
-        h('p.at.mid', { left: 720, top: 616, width: 520, fontSize: 27 }, h('strong', null, t('teamsHow')))
+        h('p.at.mid', { left: 720, top: 616, width: 520, fontSize: 27 }, h('strong', null, t(s().captains ? 'mapHow' : 'teamsHow')))
       ]);
     };
 

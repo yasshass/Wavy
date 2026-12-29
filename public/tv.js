@@ -74,8 +74,8 @@
     ]
   };
 
-  // The games against the clock have their own file, with their own words.
-  [[T, window.turnsOnTv.texts], [SAYS, window.turnsOnTv.says]].forEach(function (x) {
+  // The other games have their own files, with their own words.
+  [[T, window.turnsOnTv.texts], [SAYS, window.turnsOnTv.says], [T, window.wallOnTv.texts], [SAYS, window.wallOnTv.says]].forEach(function (x) {
     for (var k in x[1]) x[0][k] = x[1][k];
   });
 
@@ -202,6 +202,7 @@
       if (what === 'tak') { tone(900, 420, 0.07, 0.35, 'triangle'); tone(2300, 1500, 0.04, 0.12, 'square'); }
       if (what === 'door') tone(70, 130, 0.9, 0.16, 'sawtooth');
       if (what === 'found') { tone(784, 784, 0.12, 0.25, 'triangle'); tone(1175, 1175, 0.22, 0.25, 'triangle', 0.1); }
+      if (what === 'cat') { tone(620, 980, 0.16, 0.2, 'triangle'); tone(980, 480, 0.42, 0.2, 'triangle', 0.16); }
       if (what === 'horn') { tone(311, 294, 0.28, 0.3, 'sawtooth'); tone(311, 233, 0.6, 0.3, 'sawtooth', 0.34); }
       if (what === 'over') [0, 0.25, 0.5].forEach(function (at) { tone(660, 330, 0.22, 0.45, 'triangle', at); });
       if (what === 'yes') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.28, 0.25, 'triangle', i * 0.09); });
@@ -268,7 +269,7 @@
     return out;
   }
 
-  function quip(kind, vars) { return fill(pick(SAYS[kind], state.step + state.code.charCodeAt(0)), vars || {}); }
+  function quip(kind, vars, more) { return fill(pick(SAYS[kind], state.step + state.code.charCodeAt(0) + (more || 0)), vars || {}); }
 
   function clock() {
     if (deadline === null) return null;
@@ -625,7 +626,7 @@
     var title = h('h1.big.at.mid', { left: 560, top: 380, width: 690, fontSize: 84 }, t('win', { a: names(best) }));
     var heads = [];
     best.forEach(function (p) { heads = heads.concat(p.heads); });
-    var star = state.teams && turns.stars();
+    var star = turns.stars();
     var bits = [], i;
     for (i = 0; i < 9; i++) {
       var bit = h('span.bit', { left: 580 + i * 72 }, head({ head: heads[i % heads.length] }, 52));
@@ -666,14 +667,17 @@
     return el;
   }
 
-  var turns = window.turnsOnTv({
+  var tools = {
     h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum,
-    show: show, host: host, label: label, quip: quip, clock: clock, fit: fit,
+    show: show, onUpdate: function (update) { view.update = update; }, host: host, label: label, quip: quip, clock: clock, fit: fit,
     state: function () { return state; },
     lang: function () { return lang; },
     left: function () { return deadline === null ? null : deadline - Date.now(); }
+  };
+  var turns = window.turnsOnTv(tools);
+  [turns.screens, window.wallOnTv(tools).screens].forEach(function (more) {
+    for (var name in more) SCREENS[name] = more[name];
   });
-  for (var name in turns.screens) SCREENS[name] = turns.screens[name];
 
   // ---------- putting it on the stage ----------
 

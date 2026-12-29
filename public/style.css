@@ -362,6 +362,71 @@ fieldset:disabled .choices :checked+span{background:#e4e9f0;color:var(--ink)}
 .stars{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;text-align:center}
 .stars .head{width:44px;height:44px}
 
+/* ---- the wall and its shutters ---- */
+.sign{display:block;overflow:visible}
+.cap{display:inline-flex;align-items:center;gap:4px;padding:0 8px;border:2px solid var(--ink);border-radius:10px;background:var(--sun);font-size:14px;line-height:1.7}
+.cap .sign{width:20px;height:20px}
+.serr{gap:10px}
+.serr .clock{margin:0}
+.asks{display:flex;align-items:center;gap:12px;font-weight:600;line-height:1.35}
+.asks b{font:24px/1.1 var(--display)}
+.asks>svg{width:48px;height:48px;flex:none}
+.left2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.left2 span{display:flex;align-items:center;gap:7px;padding:2px 10px;border:var(--edge);border-radius:14px;background:var(--team);color:var(--onteam);filter:brightness(.62)}
+.left2 .now,[data-phase=over] .left2 span{filter:none}
+[data-ground=ink] .left2 span{border-color:#fff}
+.left2 b{flex:1;font:20px/1.5 var(--display)}
+.left2 .num{font:25px/1.2 var(--display)}
+.left2 .sign{width:26px;height:26px}
+.wall{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 5px;margin:2px 0 6px}
+.wall.w16{grid-template-columns:repeat(4,1fr);gap:10px 7px}
+.cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:clamp(47px,10.6vh,96px);padding:3px 2px;
+  border:3px solid var(--ink);border-radius:20px 20px 7px 7px;color:#fff;container-type:inline-size;font:15px/1.1 var(--display);
+  background:var(--door) radial-gradient(circle,var(--door-deep) 0 1.6px,#0000 2px) 50% 5px/11px 11px repeat-x}
+[data-ground=ink] .cell{border-color:#fff3}
+.w25 .cell,[data-ground=ink] .cell{height:clamp(46px,8.4vh,76px)}
+.cell .w{display:block;max-width:100%;text-align:center;overflow-wrap:break-word;font-size:15px;font-size:clamp(9px,calc(92cqi / var(--em)),23px)}
+.cell .behind{display:block;height:0;flex:none}
+.cell .behind .sign{height:100%;width:auto;margin:auto}
+.cell[class*=k-]{background:var(--under);color:var(--word)}
+.cell[class*=k-] .behind{height:46%}
+.cell[class*=k-] .w{font-size:12px;font-size:clamp(8px,calc(92cqi / var(--em)),16px)}
+.k-0{--under:#2f7d45;--word:#fff}.k-1{--under:#c01d25;--word:#fff}.k-cat{--under:#d5dde7;--word:var(--ink)}.k-pot{--under:var(--sun);--word:var(--ink)}
+[data-ground=ink] .cell.on{opacity:.3}
+[data-phase=over] .cell:not(.on){opacity:.72;border-style:dashed}
+.cell.last{animation:unshut .5s}
+@keyframes unshut{0%{transform:scaleX(.1)}70%{transform:scaleX(1.08)}}
+button.cell:not(.on):active{filter:brightness(.88)}
+button.cell:disabled{cursor:default}
+.cell.mine{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+.cell .votes{position:absolute;inset:auto 0 -10px;display:flex;justify-content:center;pointer-events:none}
+.votes .head{width:23px;height:23px;margin:0 -2px;filter:drop-shadow(0 0 1px #fff)}
+.cell .head:nth-last-child(n+3),.cell .head:nth-last-child(n+3)~.head{width:20px;height:20px;margin:0 -3px}
+.cell .head:nth-last-child(n+4),.cell .head:nth-last-child(n+4)~.head{width:16px;height:16px;margin:0 -4px}
+.hintline{display:flex;align-items:center;justify-content:center;gap:12px;padding:5px 14px;border:var(--edge);border-radius:18px;background:var(--team);color:var(--onteam)}
+.hintline strong{font:400 min(8.6vw,36px)/1.2 var(--display);overflow-wrap:anywhere}
+.hintline .num{display:grid;place-items:center;flex:none;min-width:42px;height:42px;border-radius:50%;background:#fff;color:var(--ink);font:27px/1 var(--display)}
+.serr .news{padding:4px 12px}
+.pull{grid-auto-flow:column;grid-auto-columns:1.8fr 1fr;gap:9px}
+.pull .main,.pull .second{padding:4px 8px;line-height:1.2;overflow-wrap:anywhere}
+.pull .main{font-size:24px}
+.pull .second{font-size:15px}
+.serr .second[aria-pressed=true]{background:var(--sun)}
+.serr .second .votes{display:inline-flex;vertical-align:middle;margin-inline-start:8px}
+.hintform{display:grid;gap:10px}
+.hintform label,.hintform legend{display:block;padding:0 0 4px}
+.numbers{display:flex;gap:6px}
+.numbers button{flex:1;min-height:48px;padding:0;border:var(--edge);border-radius:13px;background:#fff;color:var(--ink);font:24px/1 var(--display)}
+.numbers [aria-pressed=true]{background:var(--sun)}
+[data-ground=ink] .numbers button,[data-ground=ink] input{border-color:#fff}
+[data-ground=ink] .numbers [aria-pressed=true]{border-color:var(--sun)}
+[data-ground=ink] .error{background:#c01d25}
+.earlier ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+.earlier li{display:flex;gap:7px;padding:1px 10px;border-radius:10px;background:var(--team);color:var(--onteam);font-weight:600;font-size:15px}
+.verdict{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 14px;border:var(--edge);border-radius:20px;background:var(--team,#fff);color:var(--onteam,var(--ink))}
+.verdict .sign{width:64px;height:64px;flex:none}
+.verdict h1{font-size:32px}
+
 dialog{width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:var(--edge);border-radius:24px;background:#fff;color:var(--ink);overflow:auto}
 dialog::backdrop{background:#0b1b33b8}
 .sheet{display:grid;gap:14px;padding:22px 18px 16px}
@@ -370,7 +435,7 @@ dialog::backdrop{background:#0b1b33b8}
 .sheet li{display:grid;grid-template-columns:38px 1fr;gap:12px;counter-increment:n}
 .sheet li::before{content:counter(n);display:grid;place-items:center;height:38px;border:var(--edge);border-radius:12px;background:var(--sun);font:22px/1 var(--display)}
 
-@media (max-width:350px){.results small{display:none}.results li{grid-template-columns:auto minmax(0,1fr) 1.9em}.top button{padding:0 8px;font-size:15px}.round{font-size:17px}}
+@media (max-width:350px){.left2 b{font-size:17px}.left2 span{padding:2px 7px}.results small{display:none}.results li{grid-template-columns:auto minmax(0,1fr) 1.9em}.top button{padding:0 8px;font-size:15px}.round{font-size:17px}}
 /* Short screens: the door, the answer and the button always fit; the rest gets smaller. */
 @media (max-height:720px){
   .hello{width:27vh}.logo{font-size:min(14vw,56px)}
@@ -381,6 +446,7 @@ dialog::backdrop{background:#0b1b33b8}
 }
 @media (max-height:600px){.stage.idle .huge{width:78px;height:78px}.clock.big{height:38px}.clock.big .num{line-height:36px}.wordcard strong{font-size:min(9vw,32px)}.mates:not(.pairs){grid-template-columns:1fr 1fr}.mates button,.mates.pairs button{min-height:48px;padding:2px 8px;gap:7px;font-size:18px}.mates .head{width:32px;height:32px}
   .no{margin-top:8px;gap:5px}.no li{padding:2px 6px;font-size:15px}.horns{gap:7px}.horns button{min-height:50px;font-size:19px}.horns .top{font-size:24px}.halves button{min-height:66px}.boxes>*{min-height:44px;font-size:20px;min-width:60px;padding:2px 9px}.boxes{gap:6px}
+  .serr{gap:6px}.serr .news{min-height:32px;padding:1px 10px;font-size:15px}.hintline{padding:2px 12px}.hintline strong{font-size:27px}.hintline .num{min-width:34px;height:34px;font-size:22px}.left2 b,.left2 .num{line-height:1.25}
   .top{min-height:56px}.play .waitlist li{width:auto}.play .waitlist li span{display:none}.steps .head{width:28px;height:28px}
   .stage .dial{width:min(100%,56vh);margin:auto}.main{min-height:54px;font-size:24px}.hello{width:32vh}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}.rain{display:none}}

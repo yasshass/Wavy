@@ -6,7 +6,7 @@
 //   start(), act(playerId, message), isDone(playerId), close(), next(), waiting(), mentions(playerId)
 //   view(playerId): what one phone may see; tvView(): what everybody in the room may see
 //   save() and load(data): everything needed to go on after a restart
-//   joined(), if it cares that somebody sat down in the middle of the game
+//   joined() and gone(playerId), if it cares that somebody sat down or left in the middle of the game
 import { SCALES, THEMES } from '../scales.js';
 import { clean } from '../text.js';
 

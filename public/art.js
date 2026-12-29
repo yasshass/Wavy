@@ -48,6 +48,7 @@
   var line = 'stroke="#0b1b33" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
   // One small drawing for each game of the menu.
   var games = {
+    serr: '<path d="M7 58V26Q7 5 32 5T57 26V58Z" fill="#fff" ' + line + '/><path d="M7 58V26Q7 5 32 5V58Z" fill="#1463b8" ' + line + '/><path d="M37 30q8-9 16 0-8 9-16 0Z" fill="#ffc21a" ' + line + '/><circle cx="45" cy="30" r="2.6" fill="#0b1b33"/><g fill="#0b1b33"><circle cx="15" cy="28" r="2.4"/><circle cx="24" cy="28" r="2.4"/><circle cx="15" cy="40" r="2.4"/><circle cx="24" cy="40" r="2.4"/></g>',
     mouja: '<path d="M8 58V34A24 24 0 0 1 56 34V58Z" fill="#1463b8" ' + line + '/><path d="M32 12V58" ' + line + '/><g fill="#0b1b33"><circle cx="20" cy="32" r="2.6"/><circle cx="20" cy="42" r="2.6"/><circle cx="20" cy="52" r="2.6"/><circle cx="44" cy="32" r="2.6"/><circle cx="44" cy="42" r="2.6"/><circle cx="44" cy="52" r="2.6"/></g>',
     fisa3: '<path d="M22 9q-6-4 0-9M34 8q-6-5 0-10M46 9q-6-4 0-9" fill="none" ' + line + '/><path d="M12 25Q32 6 52 25Z" fill="#ffe08a" ' + line + '/><path d="M9 25H55L51 37H13Z" fill="#b9c8d8" ' + line + '/><path d="M13 37H51Q60 60 32 61 4 60 13 37Z" fill="#8ea4ba" ' + line + '/><circle cx="32" cy="49" r="7" fill="#fff" ' + line + '/>',
     mamnou3: '<path d="M22 40L27 58H15L11 38" fill="#ffc21a" ' + line + '/><path d="M6 24H20L46 8V54L20 40H6Z" fill="#d8232a" ' + line + '/><path d="M53 22q6 9 0 18M59 15q11 16 0 32" fill="none" ' + line + '/>',
@@ -55,7 +56,17 @@
     mathal: '<rect x="3" y="8" width="24" height="20" rx="6" fill="#fff" ' + line + '/><rect x="33" y="8" width="28" height="20" rx="6" fill="#ffc21a" ' + line + '/><rect x="3" y="36" width="34" height="20" rx="6" fill="#ff7a2f" ' + line + '/><rect x="43" y="36" width="18" height="20" rx="6" fill="#fff" ' + line + '/>'
   };
 
+  // Behind the shutters: people of a team, a sleeping cat, a pot about to boil over. And the captain's cap.
+  var signs = {
+    0: heads[5].art,
+    1: heads[1].art,
+    cat: '<path d="M22 22L42 40H78L98 22V72Q92 108 60 108 28 108 22 72Z" fill="#5d6b80" ' + line + '/><path d="M36 64q8 8 16 0M68 64q8 8 16 0M60 74v6M52 84q8 6 16 0M12 74l18 2M12 88l18-4M108 74l-18 2M108 88l-18-4" fill="none" ' + line + '/><text x="86" y="16" font-family="Lalezar" font-size="34" fill="#0b1b33">z</text>',
+    pot: heads[2].art,
+    cap: '<path d="M10 52Q6 22 60 14 114 22 110 52L98 70H22Z" fill="#fff" ' + line + '/><path d="M22 68H98V88H22Z" fill="#1463b8" ' + line + '/><path d="M16 88Q60 78 104 88 96 108 60 108 24 108 16 88Z" fill="#0b1b33" ' + line + '/><circle cx="60" cy="50" r="12" fill="#ffc21a" ' + line + '/>'
+  };
+
   window.ART = {
+    sign: function (key, cls) { return svg('-2 -8 124 126', 'sign ' + (cls || ''), '', signs[key]); },
     heads: heads,
     teams: teams,
     game: function (key, cls) { return svg('-2 -5 68 70', 'pic ' + (cls || ''), '', games[key]); },

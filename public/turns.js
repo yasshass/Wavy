@@ -1,7 +1,7 @@
 // The phone screens of the games against the clock: teams, ready, turn, recap.
 // What each phone may know was already decided by the server: see games/turns.js.
 import { t, isolate, getLang } from './i18n.js';
-import { h, said, headOf, hostArt, plus, word } from './ui.js';
+import { h, said, art, headOf, hostArt, plus, word } from './ui.js';
 
 const PHASES = ['teams', 'ready', 'turn', 'recap', 'scores', 'final'];
 // Two taps in a row are for the same card, never for the one that has just arrived.
@@ -109,15 +109,20 @@ export function turnScreens(app) {
     const my = s.teams.findIndex((x) => x.ids.includes(s.you));
     const foot = h('div.dock.stick');
     if (!s.even) foot.append(h('p.note', t('uneven')));
+    // Only one game has captains, and only there can teams be settled for good.
+    const canMove = s.canMove !== false;
+    if (s.captains && my >= 0 && s.captains[my] !== s.you) {
+      foot.append(h('button.second', { type: 'button', onclick: () => play({ do: 'captain' }) }, t('beCaptain')));
+    }
     if (amHost()) {
-      foot.append(h('button.second', { type: 'button', onclick: () => play({ do: 'mix' }) }, t('mix')));
+      if (canMove) foot.append(h('button.second', { type: 'button', onclick: () => play({ do: 'mix' }) }, t('mix')));
       if (s.even) foot.append(hostButton(t('start'), nextStep));
     } else if (s.even) foot.append(hostButton('', null));
     return {
       el: h('main.play', h('h1.ask', t('teamsTitle')),
         h('div.teams', s.teams.map((x, i) => h(`section.team.t${i}`,
-          h('header', h('h2', teamName(i)), i === my ? null : h('button', { type: 'button', onclick: () => play({ do: 'side', side: i }) }, t('joinSide'))),
-          h('ul', x.ids.map((id) => h(`li${id === s.you ? '.me' : ''}`, headOf(player(id)), said('span', nameOf(id)))))))),
+          h('header', h('h2', teamName(i)), i === my || !canMove ? null : h('button', { type: 'button', onclick: () => play({ do: 'side', side: i }) }, t('joinSide'))),
+          h('ul', x.ids.map((id) => h(`li${id === s.you ? '.me' : ''}`, headOf(player(id)), said('span', nameOf(id)), s.captains?.[i] === id ? h('b.cap', art(window.ART.sign('cap')), t('captain')) : null)))))),
         foot),
     };
   }
@@ -329,11 +334,12 @@ export function turnScreens(app) {
   return {
     screens: { teams, ready, turn, recap },
     teamScreens,
+    stars,
     /** What makes these screens change; the rest of the state does not matter to them. */
     key() {
       const s = state();
       if (!['teams', 'ready', 'turn', 'recap'].includes(s.phase)) return '';
-      return JSON.stringify([s.host, s.teams, s.even, s.role, s.actor, s.turn, s.card, s.recap, s.missed, s.players.map((p) => [p.name, p.head, p.playing, p.left])]);
+      return JSON.stringify([s.host, s.teams, s.even, s.captains, s.role, s.actor, s.turn, s.card, s.recap, s.missed, s.players.map((p) => [p.name, p.head, p.playing, p.left])]);
     },
     ground() {
       const s = state();

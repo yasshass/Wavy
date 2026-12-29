@@ -224,6 +224,7 @@ fieldset:disabled .choices :checked+span{background:#e4e9f0;color:var(--ink)}
 .results .num{font:26px/1 var(--display);text-align:end}
 .results .head{width:38px;height:38px}
 .results small{color:var(--soft);font-weight:500}
+.results .head + .who{justify-self:start;max-width:100%}
 .results .author{background:var(--sun);border-bottom:var(--edge)}
 .results .author small{color:var(--ink)}
 .g4 .num,.results .g4 small{color:var(--boug)}
@@ -256,7 +257,7 @@ dialog::backdrop{background:#0b1b33b8}
 .sheet li{display:grid;grid-template-columns:38px 1fr;gap:12px;counter-increment:n}
 .sheet li::before{content:counter(n);display:grid;place-items:center;height:38px;border:var(--edge);border-radius:12px;background:var(--sun);font:22px/1 var(--display)}
 
-@media (max-width:350px){.results small{display:none}.results li{grid-template-columns:auto minmax(0,1fr) 0 1.9em}.top button{padding:0 8px;font-size:15px}.round{font-size:17px}}
+@media (max-width:350px){.results small{display:none}.results li{grid-template-columns:auto minmax(0,1fr) 1.9em}.top button{padding:0 8px;font-size:15px}.round{font-size:17px}}
 /* Short screens: the door, the answer and the button always fit; the rest gets smaller. */
 @media (max-height:720px){
   .hello{width:27vh}.logo{font-size:min(14vw,56px)}

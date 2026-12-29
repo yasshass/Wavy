@@ -5,18 +5,26 @@ import { networkInterfaces } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { Room } from './game.js';
+import { Table } from './table.js';
+import { createSeal, MAX_SAVE } from './save.js';
+import { qrcode } from './public/vendor/qrcode.mjs';
 
 const PUBLIC = fileURLToPath(new URL('./public', import.meta.url));
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff',
   '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
 };
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so codes never spell a word
-const MAX_ROOMS = 500;
-const EMPTY_ROOM_MS = 30 * 60_000;
+const MAX_TABLES = 500;
+const MAX_WAITING_TVS = 500;
+const EMPTY_TABLE_MS = 30 * 60_000;
+// After a restart the phones come back one by one, each with its copy of the table, and
+// one that slept has an old copy. They retry every 5 seconds at most: wait a bit longer
+// than that, so that the newest copy wins.
+const GATHER_MS = 6000;
+const TV_BROWSER = /SMART-?TV|Web0S|WebOS\.TV|NetCast|HbbTV|BRAVIA|GoogleTV|Android ?TV|\bAFT[A-Z]|VIDAA|Viera|CrKey|Tizen[^)]*TV/i;
 
 /** Loads every public file once; nothing outside this map can be served. */
 function loadFiles() {
@@ -42,13 +50,31 @@ function originOf(req) {
   return `${proto}://${host}`;
 }
 
-export function createGameServer({ tickMs = 1000 } = {}) {
+/** Old TV browsers cannot draw a QR code themselves: they get it as one SVG path. */
+function qrPath(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const size = qr.getModuleCount();
+  let d = '';
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  return { size, d };
+}
+
+const goodId = (id) => typeof id === 'string' && id.length >= 16 && id.length <= 64;
+
+export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = createSeal() } = {}) {
   const files = loadFiles();
   const index = files.get('/index.html').body.toString();
-  const rooms = new Map();
+  const tables = new Map();
+  const waitingTvs = new Map(); // code shown on the TV -> its socket
+  const gatherings = new Map(); // table code -> phones handing back their copy
+
+  // ---------- pages ----------
 
   const http = createServer((req, res) => {
-    const path = new URL(req.url, 'http://x').pathname;
+    const url = new URL(req.url, 'http://x');
+    const path = url.pathname;
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405).end();
     if (path === '/healthz') return res.writeHead(200, { 'Cache-Control': 'no-store' }).end('ok');
 
@@ -59,11 +85,16 @@ export function createGameServer({ tickMs = 1000 } = {}) {
         "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
       'Cache-Control': 'no-cache',
     };
-    if (path === '/' || path === '/index.html' || /^\/[a-z]{4}$/i.test(path)) {
+    // On a TV, the short address is enough.
+    if (path === '/' && !url.search && TV_BROWSER.test(req.headers['user-agent'] ?? '')) {
+      return res.writeHead(302, { ...headers, 'Cache-Control': 'no-store', Location: '/tv' }).end();
+    }
+    const page = { '/tv': '/tv.html', '/tv/': '/tv.html', '/tv/test': '/tv-test.html' }[path];
+    if (!page && (path === '/' || path === '/index.html' || /^(\/tv)?\/[a-z]{4}$/i.test(path))) {
       res.writeHead(200, { ...headers, 'Content-Type': TYPES['.html'] });
       return res.end(index.replaceAll('{{ORIGIN}}', originOf(req)));
     }
-    const file = files.get(path);
+    const file = files.get(page ?? path);
     if (!file) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('404');
     if (path.startsWith('/fonts/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();
@@ -71,115 +102,254 @@ export function createGameServer({ tickMs = 1000 } = {}) {
     res.end(file.body);
   });
 
-  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 4096 });
+  // ---------- tables ----------
+
+  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_SAVE + 1000 });
 
   const send = (ws, msg) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg)); };
-  const broadcast = (room) => {
-    for (const [id, ws] of room.sockets) send(ws, room.view(id));
+
+  function showTv(ws) {
+    const { table } = ws;
+    const v = table.tvView();
+    const url = `${ws.origin}/${table.code}`;
+    if (ws.qr?.url !== url) ws.qr = { url, ...qrPath(url) };
+    send(ws, table.phase === 'lobby' ? { ...v, qr: ws.qr } : v);
+  }
+
+  const broadcast = (table) => {
+    table.unsaved = true;
+    for (const [id, ws] of table.sockets) send(ws, table.view(id));
+    for (const ws of table.screens.values()) showTv(ws);
   };
 
-  function newRoom() {
-    if (rooms.size >= MAX_ROOMS) return null;
+  /** Gives every phone a fresh sealed copy of the table. */
+  function handOut(table) {
+    table.unsaved = false;
+    if (!table.sockets.size) return;
+    const save = seal.seal(table.save());
+    if (save.length > MAX_SAVE) return;
+    for (const ws of table.sockets.values()) send(ws, { t: 'save', code: table.code, save });
+  }
+
+  function freeCode(...maps) {
     let code;
     do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-    while (rooms.has(code));
-    const room = new Room(code);
-    room.sockets = new Map();
-    rooms.set(code, room);
-    return room;
+    while (maps.some((m) => m.has(code)));
+    return code;
+  }
+
+  function open(table) {
+    table.sockets = new Map(); // player id -> socket
+    table.screens = new Map(); // TV id -> socket
+    tables.set(table.code, table);
+    return table;
+  }
+
+  function newTable() {
+    if (tables.size >= MAX_TABLES) return null;
+    return open(new Table(freeCode(tables, gatherings)));
   }
 
   function detach(ws, { leave = false } = {}) {
-    const { room, id } = ws;
-    if (!room) return;
-    ws.room = null;
-    if (room.sockets.get(id) !== ws) return; // a newer connection took over
-    room.sockets.delete(id);
-    if (leave) room.remove(id);
-    else room.setConnected(id, false);
-    room.touched = Date.now();
-    broadcast(room);
+    const { table, id } = ws;
+    if (!table) return;
+    ws.table = null;
+    if (table.sockets.get(id) !== ws) return; // a newer connection took over
+    table.sockets.delete(id);
+    if (leave) table.remove(id);
+    else table.setConnected(id, false);
+    table.touched = Date.now();
+    broadcast(table);
   }
 
-  function attach(ws, room, player) {
-    if (ws.room) detach(ws);
-    const old = room.sockets.get(player.id);
+  function attach(ws, table, player) {
+    if (ws.table) detach(ws);
+    const old = table.sockets.get(player.id);
     if (old && old !== ws) {
-      old.room = null;
+      old.table = null;
       send(old, { t: 'left', reason: 'elsewhere' });
       old.close();
     }
-    ws.room = room;
+    ws.table = table;
     ws.id = player.id;
-    room.sockets.set(player.id, ws);
-    room.touched = Date.now();
-    broadcast(room);
+    table.sockets.set(player.id, ws);
+    table.touched = Date.now();
+    broadcast(table);
   }
+
+  // ---------- bringing a table back after a restart ----------
+
+  function gather(ws, m) {
+    const code = String(m.code ?? '').toUpperCase();
+    const data = seal.open(m.save);
+    if (!Table.accepts(data) || data.code !== code) return send(ws, { t: 'error', code: 'gone' });
+    if (tables.has(code)) return resume(ws, m);
+    if (!data.players.some((p) => p.sid === m.sid && !p.left)) return send(ws, { t: 'error', code: 'who' });
+    if (tables.size + gatherings.size >= MAX_TABLES && !gatherings.has(code)) return send(ws, { t: 'error', code: 'busy' });
+
+    let g = gatherings.get(code);
+    if (!g) {
+      g = { data, phones: new Map() };
+      setTimeout(() => bringBack(code), gatherMs);
+      gatherings.set(code, g);
+    }
+    if (data.at > g.data.at) g.data = data;
+    g.phones.set(m.sid, ws);
+    send(ws, { t: 'note', code: 'gathering' });
+  }
+
+  function bringBack(code) {
+    const { data, phones } = gatherings.get(code);
+    gatherings.delete(code);
+    let table;
+    try { table = open(Table.load(data)); } catch (e) {
+      console.error('A saved table could not be opened:', e.message);
+      for (const ws of phones.values()) send(ws, { t: 'error', code: 'gone' });
+      return;
+    }
+    for (const [sid, ws] of phones) resume(ws, { sid, code });
+    for (const ws of [...waitingTvs.values()]) if (table.tvs.has(ws.tv)) linkTv(ws, table);
+  }
+
+  function resume(ws, m) {
+    const table = tables.get(String(m.code ?? '').toUpperCase());
+    if (!table) return send(ws, { t: 'error', code: 'gone' });
+    const known = table.bySid(m.sid);
+    if (!known || known.left) return send(ws, { t: 'error', code: 'who' });
+    attach(ws, table, table.join(m.sid).player);
+  }
+
+  // ---------- TVs ----------
+
+  function welcomeTv(ws, m) {
+    if (!goodId(m.id) || ws.table) return;
+    ws.tv = m.id;
+    for (const table of tables.values()) if (table.tvs.has(ws.tv)) return linkTv(ws, table);
+    waitTv(ws);
+  }
+
+  /** Not at any table yet: the TV shows a code for a phone to scan. */
+  function waitTv(ws) {
+    if (!ws.pair) {
+      if (waitingTvs.size >= MAX_WAITING_TVS) return ws.close();
+      ws.pair = freeCode(waitingTvs);
+      waitingTvs.set(ws.pair, ws);
+    }
+    const url = `${ws.origin}/tv/${ws.pair}`;
+    send(ws, { t: 'wait', code: ws.pair, site: ws.origin.replace(/^https?:\/\//, ''), qr: { url, ...qrPath(url) } });
+  }
+
+  function linkTv(ws, table) {
+    if (!table.addTv(ws.tv)) return false;
+    waitingTvs.delete(ws.pair);
+    ws.pair = null;
+    const old = table.screens.get(ws.tv);
+    if (old && old !== ws) { old.table = null; old.close(); }
+    ws.table = table;
+    table.screens.set(ws.tv, ws);
+    broadcast(table);
+    return true;
+  }
+
+  function dropTv(ws) {
+    if (ws.pair) waitingTvs.delete(ws.pair);
+    ws.pair = null;
+    const { table } = ws;
+    if (!table) return;
+    ws.table = null;
+    if (table.screens.get(ws.tv) !== ws) return;
+    table.screens.delete(ws.tv);
+    if (table.tvs.has(ws.tv)) table.tvs.set(ws.tv, false);
+    broadcast(table);
+  }
+
+  // ---------- messages ----------
 
   function handle(ws, m) {
     if (m.t === 'ping') return send(ws, { t: 'pong' });
+    if (m.t === 'tv') return welcomeTv(ws, m);
+    if (ws.tv) return; // a TV only watches
 
-    if (m.t === 'create' || m.t === 'join' || m.t === 'resume') {
-      if (typeof m.sid !== 'string' || m.sid.length < 16 || m.sid.length > 64) {
-        return send(ws, { t: 'error', code: 'bad' });
-      }
-      const room = m.t === 'create'
-        ? (String(m.name ?? '').trim() ? newRoom() : null)
-        : rooms.get(String(m.code ?? '').toUpperCase());
-      if (!room) return send(ws, { t: 'error', code: m.t === 'create' ? 'busy' : 'gone' });
-      const known = room.bySid(m.sid);
-      if (m.t === 'resume' && (!known || known.left)) return send(ws, { t: 'error', code: 'who' });
-      const { player, error } = room.join(m.sid, m.name);
+    if (['create', 'join', 'resume', 'restore'].includes(m.t)) {
+      if (!goodId(m.sid)) return send(ws, { t: 'error', code: 'bad' });
+      if (m.t === 'resume') return resume(ws, m);
+      if (m.t === 'restore') return gather(ws, m);
+      const table = m.t === 'create'
+        ? (String(m.name ?? '').trim() ? newTable() : null)
+        : tables.get(String(m.code ?? '').toUpperCase());
+      if (!table) return send(ws, { t: 'error', code: m.t === 'create' ? 'busy' : 'gone' });
+      const { player, error } = table.join(m.sid, m.name);
       if (error) {
-        if (m.t === 'create') rooms.delete(room.code);
+        if (m.t === 'create') tables.delete(table.code);
         return send(ws, { t: 'error', code: error });
       }
-      return attach(ws, room, player);
+      if (m.t === 'create') table.configure({ lang: m.lang });
+      return attach(ws, table, player);
     }
 
-    const { room, id } = ws;
-    if (!room) return;
-    room.touched = Date.now();
-    const isHost = room.hostId === id;
+    const { table, id } = ws;
+    if (!table) return;
+    table.touched = Date.now();
+    const isHost = table.hostId === id;
 
     switch (m.t) {
       case 'leave':
         send(ws, { t: 'left', reason: 'you' });
         return detach(ws, { leave: true });
       case 'guess': {
-        const step = room.step;
-        room.setGuess(id, m.id, m.value, m.lock);
+        const step = table.step;
+        table.act(id, m);
         // A moving cursor concerns nobody else; only locks are worth a broadcast.
-        if (!m.lock && step === room.step) return;
+        if (!m.lock && step === table.step) return;
         break;
       }
-      case 'clue': if (m.step === room.step) room.setClue(id, m.text); break;
-      case 'swap': room.swap(id); break;
-      case 'settings': if (isHost) room.configure(m); break;
-      case 'start': if (isHost) room.start(); break;
-      case 'next': if (isHost && m.step === room.step) room.next(); break;
-      case 'skip': if (isHost && m.step === room.step) room.closePhase(); break;
+      case 'clue': if (m.step === table.step) table.act(id, m); break;
+      case 'swap': table.act(id, m); break;
+      case 'head': table.setHead(id, m.head); break;
+      case 'own': table.addOwn(id, m.a, m.b); break;
+      case 'unown': table.dropOwn(id, m.n); break;
+      case 'settings': if (isHost) table.configure(m); break;
+      case 'start': if (isHost) table.start(); break;
+      case 'next': if (isHost && m.step === table.step) table.next(); break;
+      case 'skip': if (isHost && m.step === table.step) table.skip(); break;
+      case 'link': {
+        const tv = waitingTvs.get(String(m.code ?? '').toUpperCase());
+        if (!tv) return send(ws, { t: 'note', code: 'notv' });
+        if (!linkTv(tv, table)) return send(ws, { t: 'note', code: 'manytvs' });
+        return send(ws, { t: 'note', code: 'tvon' });
+      }
+      case 'unlink': {
+        const screens = [...table.screens.values()];
+        table.tvs.clear();
+        table.screens.clear();
+        for (const tv of screens) { tv.table = null; waitTv(tv); }
+        break;
+      }
       case 'kick': {
         if (!isHost || m.id === id) return;
-        const target = room.sockets.get(m.id);
+        const target = table.sockets.get(m.id);
         if (target) {
           send(target, { t: 'left', reason: 'kicked' });
           return detach(target, { leave: true });
         }
-        room.remove(m.id);
+        table.remove(m.id);
         break;
       }
       default: return;
     }
-    broadcast(room);
+    broadcast(table);
   }
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    ws.origin = originOf(req);
     ws.alive = true;
     ws.budget = 40;
     ws.on('pong', () => { ws.alive = true; });
     ws.on('error', () => {});
-    ws.on('close', () => detach(ws));
+    ws.on('close', () => {
+      if (ws.tv) dropTv(ws); else detach(ws);
+      for (const g of gatherings.values()) for (const [sid, w] of g.phones) if (w === ws) g.phones.delete(sid);
+    });
     ws.on('message', (data) => {
       ws.alive = true;
       if (--ws.budget < 0) return;
@@ -193,9 +363,13 @@ export function createGameServer({ tickMs = 1000 } = {}) {
   const timer = setInterval(() => {
     ticks++;
     for (const ws of wss.clients) ws.budget = Math.min(40, ws.budget + 15);
-    for (const room of rooms.values()) {
-      if (room.tick()) broadcast(room);
-      if (!room.sockets.size && Date.now() - room.touched > EMPTY_ROOM_MS) rooms.delete(room.code);
+    for (const table of tables.values()) {
+      if (table.tick()) broadcast(table);
+      if (table.unsaved) handOut(table);
+      if (!table.sockets.size && Date.now() - table.touched > EMPTY_TABLE_MS) {
+        tables.delete(table.code);
+        for (const tv of [...table.screens.values()]) { tv.table = null; waitTv(tv); }
+      }
     }
     if (ticks % 25 === 0) {
       for (const ws of wss.clients) {
@@ -207,17 +381,27 @@ export function createGameServer({ tickMs = 1000 } = {}) {
   }, tickMs);
 
   http.on('close', () => clearInterval(timer));
-  return { http, wss, rooms };
+  /** Last copies for everybody, right before the server goes away. */
+  const farewell = () => { for (const table of tables.values()) handOut(table); };
+  return { http, wss, tables, farewell };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT) || 3000;
-  createGameServer().http.listen(port, '0.0.0.0', () => {
-    console.log(`3al Mouja: http://localhost:${port}`);
+  const seal = createSeal();
+  const game = createGameServer({ seal });
+  if (!seal.lasting) console.log('No TABLE_KEY set: tables cannot survive a restart of this server.');
+  game.http.listen(port, '0.0.0.0', () => {
+    console.log(`Yezzi bla l3eb: http://localhost:${port}`);
     for (const list of Object.values(networkInterfaces())) {
       for (const a of list) {
         if (a.family === 'IPv4' && !a.internal) console.log(`Same Wi-Fi:  http://${a.address}:${port}`);
       }
     }
+  });
+  process.on('SIGTERM', () => {
+    game.farewell();
+    for (const ws of game.wss.clients) ws.close(1012);
+    setTimeout(() => process.exit(0), 500);
   });
 }

@@ -1,5 +1,5 @@
 import { t, getLang, setLang, isolate } from './i18n.js';
-import { createDial, starPath, svg } from './dial.js';
+import { createDial, svg } from './dial.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
 // ---------- small helpers ----------
@@ -7,6 +7,7 @@ import { qrcode } from './vendor/qrcode.mjs';
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return this[`_${k}`] ?? null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { this[`_${k}`] = v; } },
+  drop(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } delete this[`_${k}`]; },
 };
 
 /** h('div.card', { onclick }, 'text', child…) — text is always inserted as text. */
@@ -35,6 +36,15 @@ function said(spec, text) {
   return h(`${spec}${RARE.test(text) ? '.native' : ''}`, { dir: 'auto' }, text);
 }
 
+/** A drawing from art.js: never anything a player typed. */
+function art(markup) {
+  const box = document.createElement('div');
+  box.innerHTML = markup;
+  return box.firstChild;
+}
+const headOf = (p, cls = '') => art(window.ART.head(p.head, cls));
+const hostArt = (cls = '') => art(window.ART.host(cls));
+
 const $app = document.getElementById('app');
 const $toast = document.getElementById('toast');
 let toastTimer;
@@ -57,12 +67,27 @@ if (!sid) {
 
 const codeInUrl = () => (/^\/([a-z]{4})$/i.exec(location.pathname)?.[1] ?? '').toUpperCase();
 
+/** The last table of this phone, with a sealed copy that lets the server rebuild it. */
+const keep = {
+  read() { try { return JSON.parse(store.get('table')) ?? {}; } catch { return {}; } },
+  write(more) { store.set('table', JSON.stringify({ ...this.read(), ...more, at: Date.now() })); },
+  drop() { store.drop('table'); },
+};
+const RECENT_MS = 6 * 3600_000;
+
 let S = null; // latest state from the server
 let screen = null; // { key, update }
 let drafts = {}; // things typed or dragged but not sent, for this step only
 let deadline = null;
 let homeError = '';
-let asking = Boolean(codeInUrl()); // true while we find out if this phone already has a seat
+let live = null; // refreshes the open dialog, if it needs it
+let gathering = false; // the server restarted and is collecting the phones' copies
+let restored = ''; // code of the table whose copy was already handed over on this connection
+// A phone that scanned the TV brings its table there, now or once it has one.
+let tvWanted = (/^\/tv\/([a-z]{4})$/i.exec(location.pathname)?.[1] ?? '').toUpperCase();
+/** Code of the table to go back to without asking: true until the server answers. */
+const seat = () => codeInUrl() || (tvWanted && Date.now() - keep.read().at < RECENT_MS ? keep.read().code : '');
+let asking = Boolean(seat());
 
 // ---------- connection ----------
 
@@ -81,11 +106,12 @@ function connect() {
   sock.onopen = () => {
     retry = 0;
     fresh = true;
+    restored = '';
     lastHeard = Date.now();
     const pending = outbox;
     outbox = [];
     if (pending.length) pending.forEach(send);
-    else if (codeInUrl()) send({ t: 'resume', code: codeInUrl(), sid });
+    else if (S || seat()) send({ t: 'resume', code: S?.code ?? seat(), sid });
     showLink();
   };
   sock.onmessage = (ev) => { lastHeard = Date.now(); receive(JSON.parse(ev.data)); };
@@ -97,7 +123,7 @@ function connect() {
   };
 }
 
-const needed = () => Boolean(S || outbox.length || asking);
+const needed = () => Boolean(S || outbox.length || asking || gathering);
 const isUp = () => ws?.readyState === 1;
 
 function send(m) {
@@ -112,9 +138,9 @@ function enter(m) {
 
 function showLink() {
   const bad = needed() && !isUp();
-  document.body.classList.toggle('offline', bad);
+  document.body.classList.toggle('offline', bad || gathering);
   const bar = document.querySelector('.linkbar');
-  if (bar) bar.textContent = bad ? t(S ? 'offline' : 'waking') : '';
+  if (bar) bar.textContent = bad ? t(S ? 'offline' : 'waking') : gathering ? t('gathering') : '';
 }
 
 setInterval(() => {
@@ -155,24 +181,43 @@ function keepLocks() {
 }
 
 function receive(m) {
+  if (m.t === 'save') { keep.write({ code: m.code, save: m.save }); return; }
+  if (m.t === 'note') {
+    if (m.code === 'gathering') { gathering = true; showLink(); } else toast(t(`n_${m.code}`));
+    return;
+  }
   if (m.t === 'state') {
-    asking = false;
+    asking = gathering = false;
     homeError = '';
     if (S?.step !== m.step || S?.code !== m.code) drafts = {};
     S = m;
     keepLocks();
     deadline = m.remaining === null ? null : Date.now() + m.remaining;
+    if (keep.read().code !== m.code) keep.write({ code: m.code, save: null });
     if (codeInUrl() !== m.code) history.replaceState(null, '', `/${m.code}`);
+    if (tvWanted) { send({ t: 'link', code: tvWanted }); tvWanted = ''; }
     keepAwake();
+    live?.();
   } else if (m.t === 'error') {
-    asking = false;
+    const old = keep.read();
+    const code = S?.code ?? (seat() || old.code);
+    // The server restarted and forgot the table, but this phone has a copy of it.
+    if (m.code === 'gone' && old.save && old.code === code && restored !== code) {
+      restored = code;
+      send({ t: 'restore', code, sid, save: old.save });
+      return;
+    }
+    if ((m.code === 'gone' || m.code === 'who') && old.code === code) keep.drop();
+    asking = gathering = false;
     S = null;
-    if (m.code === 'gone') history.replaceState(null, '', '/');
+    if (m.code === 'gone' && !tvWanted) history.replaceState(null, '', '/');
     homeError = m.code === 'who' ? '' : m.code;
   } else if (m.t === 'left') {
+    asking = gathering = false;
     S = null;
     history.replaceState(null, '', '/');
     homeError = m.reason === 'you' ? '' : m.reason;
+    if (m.reason !== 'elsewhere') keep.drop();
     lock?.release?.();
     lock = null;
   } else return;
@@ -182,17 +227,9 @@ function receive(m) {
 
 // ---------- shared pieces ----------
 
-const player = (id) => S.players.find((p) => p.id === id) ?? { id, name: '?', color: 0 };
+const player = (id) => S.players.find((p) => p.id === id) ?? { id, name: '?', head: 0 };
 const me = () => player(S.you);
 const amHost = () => S.host === S.you;
-const letterOf = (name) => [...name][0]?.toUpperCase() ?? '?';
-
-function avatar(p, extra = '') {
-  const letter = svg('text', { x: 20, y: 20, class: `pin-letter${RARE.test(p.name) ? ' native' : ''}` });
-  letter.textContent = letterOf(p.name);
-  return svg('svg', { viewBox: '0 0 40 40', class: `avatar c${p.color} ${extra}`, 'aria-hidden': 'true' },
-    svg('path', { class: 'pin-star', d: starPath(20, 20, 18) }), letter);
-}
 
 const plus = (n) => h('bdi.num', { dir: 'ltr' }, n > 0 ? `+${n}` : '0');
 
@@ -207,10 +244,10 @@ function langButton() {
 
 function topbar() {
   if (!S) return h('header.top', h('span'), langButton());
-  return h('header.top',
+  return h('header.top.in',
     h('button.code', { type: 'button', onclick: inviteDialog, 'aria-label': `${t('code')} ${S.code}` }, h('bdi', S.code)),
     S.round ? h('span.round', t('round', { n: S.round, total: S.settings.rounds })) : h('span'),
-    h('span.top-end', langButton(), h('button.exit', { type: 'button', onclick: leaveDialog }, t('leave'))));
+    h('span.top-end', langButton(), h('button.exit', { type: 'button', 'aria-label': t('leave'), onclick: leaveDialog }, '×')));
 }
 
 /** left/right always match the dial, whatever the script. */
@@ -220,7 +257,7 @@ function ends(scale) {
 }
 
 function dialog(...kids) {
-  const d = h('dialog', { onclose: () => d.remove(), onclick: (e) => { if (e.target === d) d.close(); } }, h('div.sheet', kids));
+  const d = h('dialog', { onclose: () => { d.remove(); live = null; }, onclick: (e) => { if (e.target === d) d.close(); } }, h('div.sheet', kids));
   document.body.append(d);
   d.showModal();
   return d;
@@ -228,7 +265,7 @@ function dialog(...kids) {
 
 function howDialog() {
   const d = dialog(h('h2', t('how')),
-    h('ol', ['how1', 'how2', 'how3', 'how4'].map((k) => h('li', t(k)))),
+    h('ol', ['how1', 'how2', 'how3', 'how4', 'how5'].map((k) => h('li', t(k)))),
     h('button.main', { type: 'button', onclick: () => d.close() }, t('gotIt')));
 }
 
@@ -256,7 +293,7 @@ function invite() {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
   const text = `${t('shareText', { code: S.code })} ${link()}`.replace(/[\u2068\u2069]/g, '');
 
-  return h('section.invite',
+  return h('div.invite',
     svg('svg', { viewBox: `-3 -3 ${n + 6} ${n + 6}`, class: 'qr', role: 'img', 'aria-label': link(), 'shape-rendering': 'crispEdges' },
       svg('path', { d })),
     h('div.invite-text',
@@ -299,16 +336,16 @@ setInterval(() => {
 }, 250);
 
 /** Who has finished and who is still thinking; the host can go on without them. */
-function waitList() {
+function waitList({ skip = () => true, but = null } = {}) {
   const box = h('section.waitlist');
   const update = () => {
-    const playing = S.players.filter((p) => p.playing && !p.left);
+    const playing = S.players.filter((p) => p.playing && !p.left && p.id !== but);
     const late = playing.filter((p) => !p.done);
     box.replaceChildren(
-      h('ul', playing.map((p) => h(`li${p.done ? '.done' : ''}${p.connected ? '' : '.off'}`, avatar(p), said('span', p.name)))),
-      amHost() && late.length
+      h('ul', playing.map((p) => h(`li${p.done ? '.done' : ''}${p.connected ? '' : '.off'}`, headOf(p), said('span', p.name)))),
+      amHost() && late.length && skip()
         ? h('button.second', { type: 'button', onclick: () => send({ t: 'skip', step: S.step }) },
-          t('skip', { names: late.map((p) => isolate(p.name)).join(getLang() === 'ar' ? '، ' : ', ') }))
+          late.length > 2 ? t('skipMany', { n: late.length }) : t('skip', { names: late.map((p) => isolate(p.name)).join(t('and')) }))
         : '');
   };
   update();
@@ -320,23 +357,24 @@ function hostButton(label, onclick) {
     ? h('button.main', { type: 'button', onclick }, label)
     : h('p.note', t('waitHost', { name: player(S.host).name }));
 }
+/** The host's button stays in view; the others only read whom they wait for. */
+function hostFoot(foot, label, onclick) {
+  foot.classList.toggle('stick', amHost());
+  foot.replaceChildren(hostButton(label, onclick));
+}
 const nextStep = () => send({ t: 'next', step: S.step });
 
 // ---------- screens ----------
 
 function home() {
   const code = codeInUrl();
+  const old = keep.read();
   const name = h('input', {
     id: 'name', name: 'name', maxlength: '16', autocomplete: 'nickname', dir: 'auto', enterkeyhint: 'go',
-    value: drafts.name ?? store.get('name') ?? '',
-    oninput: () => { drafts.name = name.value; },
+    placeholder: t('namePlaceholder'), oninput: () => { drafts.name = name.value; },
   });
   name.value = drafts.name ?? store.get('name') ?? '';
-  const codeBox = h('input', {
-    id: 'code', name: 'code', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
-    dir: 'ltr', placeholder: 'BCDF', enterkeyhint: 'go',
-    oninput: () => { codeBox.value = codeBox.value.toUpperCase().replace(/[^A-Z]/g, ''); drafts.code = codeBox.value; },
-  });
+  const codeBox = codeInput('code', (v) => { drafts.code = v; });
   codeBox.value = drafts.code ?? '';
   const error = h('p.error', { role: 'alert' });
   if (homeError) error.textContent = t(`e_${homeError}`);
@@ -347,88 +385,225 @@ function home() {
     if (kind === 'join' && !/^[A-Z]{4}$/.test(target)) { error.textContent = t('e_code'); codeBox.focus(); return; }
     error.textContent = '';
     store.set('name', who);
-    enter(kind === 'create' ? { t: 'create', name: who } : { t: 'join', code: target, name: who });
+    enter(kind === 'create' ? { t: 'create', name: who, lang: getLang() } : { t: 'join', code: target, name: who });
   };
 
-  const door = createDial({ zone: 33, value: 33 });
-  if (calm()) door.open(); else setTimeout(door.open, 500);
+  const withCode = h('div.row', { hidden: !drafts.withCode },
+    codeBox, h('button.second', { type: 'button', onclick: () => go('join', codeBox.value) }, t('join')));
+  const askCode = h('button.second', {
+    type: 'button', hidden: Boolean(drafts.withCode),
+    onclick: () => { drafts.withCode = true; withCode.hidden = false; askCode.hidden = true; codeBox.focus(); },
+  }, t('haveCode'));
 
   return h('main.home',
-    h('div.poster',
-      h('h1', t('title')),
-      h('p.tagline', t('tagline')),
-      h('div.house', door.el, bougainvillea())),
+    hostArt('hello'),
+    h('h1.logo', t('title')),
+    h('p.tagline', t('tagline')),
     h('form.enter', {
       onsubmit: (e) => {
         e.preventDefault();
-        if (code) go('join', code); else if (codeBox.value) go('join', codeBox.value); else go('create');
+        if (code) go('join', code); else if (drafts.withCode && codeBox.value) go('join', codeBox.value); else go('create');
       },
     },
     code ? h('h2', t('joining', { code })) : null,
+    tvWanted ? h('p.banner', t('tvWaits')) : null,
     h('label', { for: 'name' }, t('name')), name, error,
     code
       ? h('button.main', { type: 'submit' }, t('join'))
       : [
         h('button.main', { type: 'button', onclick: () => go('create') }, t('open')),
-        h('div.havecode',
-          h('label', { for: 'code' }, t('haveCode')),
-          h('div.row', codeBox, h('button.second', { type: 'button', onclick: () => go('join', codeBox.value) }, t('join')))),
+        askCode, withCode,
+        old.code ? h('button.second', { type: 'button', onclick: () => enter({ t: 'resume', code: old.code }) }, t('goBack', { code: old.code })) : null,
       ],
-    h('button.plain', { type: 'button', onclick: howDialog }, t('how'))));
+    h('button.plain', { type: 'button', onclick: howDialog }, t('how'))),
+    code ? null : h('p.small', t('tvNote')),
+    h('a.istv', { href: '/tv' }, t('isTv')));
 }
 
-/** A branch spilling over the corner of the arch. */
-function bougainvillea() {
-  const g = svg('svg', { viewBox: '0 0 200 150', class: 'branch', 'aria-hidden': 'true' });
-  g.append(svg('path', { class: 'stem', d: 'M200 6C150 4 96 22 66 58S34 112 24 140M118 22c-8 26-6 44-18 66M156 10c6 24 2 38 6 56' }));
-  const leaves = [[180, 22], [140, 34], [92, 24], [60, 44], [84, 66], [36, 78], [52, 104], [16, 118], [112, 70], [170, 52], [150, 74]];
-  for (const [x, y] of leaves) g.append(svg('path', { class: 'leafy', d: `M${x} ${y}q9-12 20-6q-6 13-20 6z` }));
-  const flowers = [[190, 14, 13], [166, 30, 15], [146, 14, 12], [126, 38, 15], [104, 26, 12], [108, 58, 13], [82, 44, 15], [62, 66, 13],
-    [100, 88, 11], [44, 90, 14], [66, 92, 10], [30, 114, 12], [24, 138, 9], [158, 58, 12], [164, 80, 8], [186, 42, 10], [128, 62, 8]];
-  flowers.forEach(([x, y, r], i) => {
-    const petals = [0, 120, 240].map((a) => svg('ellipse', { cx: x, cy: y - r * 0.55, rx: r * 0.52, ry: r * 0.72, transform: `rotate(${a + i * 37} ${x} ${y})` }));
-    g.append(svg('g', { class: `flower f${i % 3}` }, ...petals, svg('circle', { class: 'heart', cx: x, cy: y, r: r * 0.16 })));
+function codeInput(id, onchange) {
+  const box = h('input.codebox', {
+    id, name: id, maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
+    dir: 'ltr', placeholder: 'BCDF', enterkeyhint: 'go', 'aria-label': t(id),
+    oninput: () => { box.value = box.value.toUpperCase().replace(/[^A-Z]/g, ''); onchange(box.value); },
   });
-  return g;
+  return box;
+}
+
+// ---------- the lobby ----------
+
+function headDialog() {
+  const grid = h('div.heads');
+  live = () => {
+    if (S?.phase !== 'lobby') { d.close(); return; }
+    grid.replaceChildren(...window.ART.heads.map((a, i) => {
+      const owner = S.players.find((p) => p.head === i && !p.left);
+      return h('button', {
+        type: 'button', disabled: Boolean(owner) && owner.id !== S.you, 'aria-pressed': String(owner?.id === S.you),
+        onclick: () => { send({ t: 'head', head: i }); d.close(); },
+      }, headOf({ head: i }), h('span', getLang() === 'ar' ? a.ar : a.lt));
+    }));
+  };
+  const refresh = live;
+  const d = dialog(h('h2', t('headTitle')), grid, h('button.plain', { type: 'button', onclick: () => d.close() }, t('close')));
+  refresh();
+}
+
+/** A box that opens on a tap, so that the lobby stays short. Its title says what is inside. */
+function drawer(id, title, ...kids) {
+  const sum = h('span.sum');
+  const el = h('details.card', { ontoggle: () => { (drafts.open ??= {})[id] = el.open; } },
+    h('summary', h('b', title), sum), h('div.inside', kids));
+  el.open = Boolean(drafts.open?.[id]);
+  return { el, say: (text) => { sum.textContent = text; } };
+}
+
+function choice(name, options, onpick, { many = false } = {}) {
+  const boxes = options.map(([v, label]) => {
+    const input = h('input', {
+      type: many ? 'checkbox' : 'radio', name, value: String(v),
+      onchange: () => onpick(many ? boxes.filter((b) => b.input.checked).map((b) => b.v) : v),
+    });
+    return { v, input, el: h('label', input, h('span', label)) };
+  });
+  const el = h('fieldset', h('legend', t(name)), h(`div.choices${many ? '.many' : ''}`, boxes.map((b) => b.el)));
+  return {
+    el,
+    set(value, enabled) {
+      el.disabled = !enabled;
+      for (const b of boxes) b.input.checked = many ? value.includes(b.v) : b.v === value;
+    },
+  };
+}
+
+const configure = (patch) => send({ t: 'settings', ...patch });
+
+function settingsBox() {
+  const whose = h('p.hint');
+  const paceIs = h('p.hint');
+  const rounds = choice('rounds', [1, 2, 3, 4, 5].map((n) => [n, String(n)]), (v) => configure({ rounds: v }));
+  const timer = choice('timer', ['off', 'slow', 'fast'].map((k) => [k, t(k)]), (v) => configure({ timer: v }));
+  const pace = choice('pace', ['auto', 'together', 'own'].map((k) => [k, t(k)]), (v) => configure({ pace: v }));
+  const themes = choice('themes', ['food', 'people', 'world', 'show', 'life', 'odd'].map((k) => [k, t(k)]), (v) => {
+    // At least one theme: the last one cannot be taken away.
+    if (v.length) configure({ themes: v }); else themes.set(S.settings.themes, true);
+  }, { many: true });
+  const box = drawer('settings', t('settings'), whose, rounds.el, timer.el, pace.el, paceIs, themes.el);
+  return {
+    el: box.el,
+    update() {
+      const s = S.settings;
+      box.say(`${t('roundsIs', { n: s.rounds })} · ${t(s.timer)}`);
+      whose.textContent = amHost() ? '' : t('settingsOf', { name: player(S.host).name });
+      paceIs.textContent = t(`${s.pace}Is`);
+      for (const [c, v] of [[rounds, s.rounds], [timer, s.timer], [pace, s.pace], [themes, s.themes]]) c.set(v, amHost());
+    },
+  };
+}
+
+function ownBox() {
+  const field = (id) => {
+    const input = h('input', {
+      id, name: id, maxlength: '28', autocomplete: 'off', dir: 'auto', placeholder: t(`${id}Ex`),
+      oninput: () => { drafts[id] = input.value; check(); },
+    });
+    input.value = drafts[id] ?? '';
+    return input;
+  };
+  const [a, b] = [field('endA'), field('endB')];
+  const ok = h('button.second', { type: 'submit' }, t('add'));
+  const check = () => { ok.disabled = !a.value.trim() || !b.value.trim() || S.myOwn.length >= 6; };
+  const mine = h('ul.mine');
+  const box = drawer('own', t('ownScales'), h('p.hint', t('ownScalesSub')), mine,
+    h('form.pair', {
+      onsubmit: (e) => {
+        e.preventDefault();
+        if (ok.disabled) return;
+        send({ t: 'own', a: a.value, b: b.value });
+        a.value = b.value = drafts.endA = drafts.endB = '';
+        check();
+        a.focus();
+        toast(t('added'));
+      },
+    }, h('div', h('label', { for: 'endA' }, t('endA')), a), h('div', h('label', { for: 'endB' }, t('endB')), b), ok));
+  return {
+    el: box.el,
+    update() {
+      box.say(S.own ? String(S.own) : '');
+      mine.replaceChildren(...S.myOwn.map((o) => h('li', said('span', o.a), h('i', { 'aria-hidden': 'true' }), said('span', o.b),
+        h('button.kick', { type: 'button', 'aria-label': t('drop'), onclick: () => send({ t: 'unown', n: o.n }) }, '×'))));
+      check();
+    },
+  };
+}
+
+function tvBox() {
+  const code = codeInput('tvCode', (v) => { drafts.tvCode = v; });
+  code.value = drafts.tvCode ?? '';
+  const off = h('form.tvoff', {
+    onsubmit: (e) => {
+      e.preventDefault();
+      if (code.value.length === 4) { send({ t: 'link', code: code.value }); code.value = drafts.tvCode = ''; } else code.focus();
+    },
+  },
+  h('p', t('tv1')), h('p.address', { dir: 'ltr' }, `${location.host}/tv`),
+  h('p', t('tv2')), h('div.row', code, h('button.second', { type: 'submit' }, t('tvLink'))));
+  const script = choice('tvScript', [['ar', 'عربي'], ['lt', '3arbi']], (v) => configure({ lang: v }));
+  const on = h('div.tvon', script.el, h('button.plain', { type: 'button', onclick: () => send({ t: 'unlink' }) }, t('tvUnlink')));
+  const box = drawer('tv', t('tv'), off, on);
+  return {
+    el: box.el,
+    update() {
+      box.say(t(S.tv ? 'tvOn' : 'tvOff'));
+      box.el.classList.toggle('lit', S.tv);
+      off.hidden = S.tv;
+      on.hidden = !S.tv;
+      script.set(S.lang, amHost());
+    },
+  };
 }
 
 function lobby() {
   const list = h('ul.people');
-  const setup = h('section.setup');
+  const count = h('span.sum');
+  const boxes = [settingsBox(), ownBox(), tvBox()];
   const foot = h('footer.dock.stick');
 
-  const choice = (name, options, value, onpick) => h('fieldset', { disabled: !amHost() },
-    h('legend', t(name)),
-    h('div.choices', options.map(([v, label]) => h('label',
-      h('input', { type: 'radio', name, value: String(v), checked: v === value, onchange: () => onpick(v) }),
-      h('span', label)))));
-
   const update = () => {
-    list.replaceChildren(...S.players.map((p) => h(`li${p.connected ? '' : '.off'}`,
-      avatar(p),
-      said('span.who', p.name),
-      p.id === S.you ? h('small', t('you')) : null,
-      amHost() && p.id !== S.you
-        ? h('button.kick', { type: 'button', 'aria-label': t('kick', { name: p.name }), onclick: () => send({ t: 'kick', id: p.id }) }, '×')
-        : null)));
-    setup.replaceChildren(
-      choice('rounds', [1, 2, 3, 4, 5].map((n) => [n, String(n)]), S.settings.rounds, (v) => send({ t: 'settings', rounds: v })),
-      choice('timer', ['off', 'slow', 'fast'].map((k) => [k, t(k)]), S.settings.timer, (v) => send({ t: 'settings', timer: v })));
-    const enough = S.players.filter((p) => p.connected).length >= 3;
-    foot.replaceChildren(enough
+    count.textContent = `${S.players.length}/12`;
+    list.replaceChildren(...S.players.map((p) => {
+      const mine = p.id === S.you;
+      return h(`li${p.connected ? '' : '.off'}`,
+        mine
+          ? h('button.myhead', { type: 'button', 'aria-label': t('changeHead'), onclick: headDialog }, headOf(p), h('small', t('changeHead')))
+          : headOf(p),
+        said('span.name', p.name),
+        amHost() && !mine
+          ? h('button.kick', { type: 'button', 'aria-label': t('kick', { name: p.name }), onclick: () => send({ t: 'kick', id: p.id }) }, '×')
+          : null);
+    }));
+    boxes.forEach((b) => b.update());
+    foot.replaceChildren(S.players.filter((p) => p.connected).length >= 3
       ? hostButton(t('start'), () => send({ t: 'start' }))
       : h('p.note', t('needMore')));
   };
   update();
   return {
-    el: h('main.lobby', h('h1', t('invite')), invite(),
-      h('h2', t('players')), list, setup, foot),
+    el: h('main.lobby', h('h1', t('invite')),
+      h('section.card', invite()),
+      h('section.card', h('header', h('h2', t('players')), count), list),
+      h('section.card.game', h('header', h('h2', t('mouja')), h('button.plain', { type: 'button', onclick: howDialog }, t('how'))),
+        h('p', t('moujaSub')), h('p.soon', t('soon'))),
+      boxes.map((b) => b.el), foot),
     update,
   };
 }
 
+// ---------- playing ----------
+
+const lateScreen = () => ({ el: h('main.play', h('div.late', hostArt(), h('p', t('late')))) });
+
 function writeClue() {
-  if (!S.mine) return { el: h('main.play', h('p.late', t('late'))) };
+  if (!S.mine) return lateScreen();
   const { scale, target, clue } = S.mine;
   const dial = createDial({ zone: target, open: true });
 
@@ -437,7 +612,7 @@ function writeClue() {
     return {
       el: h('main.play', clock(),
         h('div.stage', said('p.clue', clue), dial.el, ends(scale)),
-        h('div.dock', h('p.note', t('waiting')), wait.el,
+        h('div.dock', h('p.note', t('waitTip')), wait.el,
           h('button.plain', { type: 'button', onclick: () => { drafts.editing = true; drafts.clue = clue; render(); } }, t('edit')))),
       update: wait.update,
     };
@@ -470,15 +645,80 @@ function writeClue() {
   };
 }
 
+/** The dial where this player places their head on somebody's answer. */
+function guessDial(card, onmove) {
+  drafts.values ??= {};
+  return createDial({
+    value: drafts.values[card.id] ?? card.value ?? 50,
+    head: me().head,
+    label: t('cursor'),
+    ends: card.scale[getLang()],
+    onChange: (v) => {
+      drafts.values[card.id] = v;
+      if (drafts.locks && card.id in drafts.locks) drafts.locks[card.id] = v;
+      send({ t: 'guess', id: card.id, value: v, lock: false });
+      onmove();
+    },
+  });
+}
+
+function lockIn(card) {
+  const value = drafts.values[card.id] ?? card.value;
+  (drafts.locks ??= {})[card.id] = value;
+  Object.assign(card, { value, locked: true });
+  send({ t: 'guess', id: card.id, value, lock: true });
+  navigator.vibrate?.(15);
+}
+
+const placed = (card) => (drafts.values?.[card.id] ?? card.value) !== null;
+const whose = (card) => [said('p.by', t('guessOf', { name: player(card.id).name })), said('p.clue', card.clue)];
+
+/** One answer for the whole table: everybody argues about it. */
+function guessTogether() {
+  if (S.yours) {
+    const { scale, target, clue } = S.yours;
+    const wait = waitList({ but: S.you });
+    return {
+      el: h('main.play.poker', clock(),
+        h('div.stage', h('p.by', t('poker')), said('p.clue', clue), createDial({ zone: target, open: true }).el, ends(scale)),
+        h('div.dock', h('p.tip', t('pokerTip')), wait.el)),
+      update: wait.update,
+    };
+  }
+  if (!S.cards?.length) return lateScreen();
+  const [card] = S.cards;
+  const wait = waitList({ skip: () => S.cards[0].locked, but: card.id });
+  const ok = h('button.main', { type: 'button', onclick: () => { lockIn(S.cards[0]); update(); } });
+  const tip = h('p.tip');
+  const update = () => {
+    const { locked } = S.cards[0];
+    ok.parentNode?.toggleAttribute('hidden', locked);
+    ok.disabled = !placed(S.cards[0]);
+    ok.textContent = t(ok.disabled ? 'drag' : 'lock');
+    tip.textContent = t(locked ? 'locked' : 'togetherTip');
+    wait.update();
+  };
+  const dial = guessDial(card, update);
+  update();
+  return {
+    el: h('main.play', clock(),
+      h('div.stage', whose(card), dial.el, ends(card.scale)),
+      h('div.dock', tip, wait.el), h('div.dock.stick', ok)),
+    update,
+  };
+}
+
+/** Each player goes through all the answers alone. */
 function guess() {
-  if (!S.cards) return { el: h('main.play', h('p.late', t('late'))) };
+  if (S.together) return guessTogether();
+  if (!S.cards) return lateScreen();
   const at = drafts.at;
   if (at === undefined || !S.cards[at]) {
     const open = S.cards.findIndex((c) => !c.locked);
     if (open >= 0) { drafts.at = open; return guess(); }
     const wait = waitList();
     return {
-      el: h('main.play', clock(), h('div.stage.idle', h('h1.ask', t('waiting'))),
+      el: h('main.play', clock(), h('div.stage.idle', hostArt(), h('h1.ask', t('waiting')), h('p.tip', t('waitTip'))),
         h('div.dock', wait.el,
           S.cards.length ? h('button.plain', { type: 'button', onclick: () => { drafts.at = 0; render(); } }, t('review')) : null)),
       update: wait.update,
@@ -486,66 +726,56 @@ function guess() {
   }
 
   const card = S.cards[at];
-  const who = player(card.id);
-  drafts.values ??= {};
-  const start = drafts.values[card.id] ?? card.value;
   const ok = h('button.main', {
-    type: 'button', disabled: start === null,
+    type: 'button',
     onclick: () => {
-      const value = drafts.values[card.id] ?? card.value;
-      (drafts.locks ??= {})[card.id] = value;
-      Object.assign(S.cards[at], { value, locked: true });
-      send({ t: 'guess', id: card.id, value, lock: true });
-      navigator.vibrate?.(15);
+      lockIn(S.cards[at]);
       const later = S.cards.findIndex((c, i) => i > at && !c.locked);
       const any = S.cards.findIndex((c) => !c.locked);
       drafts.at = later >= 0 ? later : any >= 0 ? any : undefined;
       render();
     },
-  }, t(start === null ? 'drag' : 'lock'));
-  const dial = createDial({
-    value: start ?? 50,
-    label: t('cursor'),
-    ends: card.scale[getLang()],
-    onChange: (v) => {
-      drafts.values[card.id] = v;
-      if (drafts.locks && card.id in drafts.locks) drafts.locks[card.id] = v;
-      ok.disabled = false;
-      ok.textContent = t('lock');
-      send({ t: 'guess', id: card.id, value: v, lock: false });
-    },
   });
-
+  const check = () => { ok.disabled = !placed(card); ok.textContent = t(ok.disabled ? 'drag' : 'lock'); };
+  check();
   return {
-    el: h('main.play', clock(),
+    el: h('main.play.own', clock(),
       h('nav.steps', S.cards.map((c, i) => h(`button${i === at ? '.now' : ''}${c.locked ? '.locked' : ''}`, {
         type: 'button', 'aria-label': t('guessOf', { name: player(c.id).name }), 'aria-current': i === at ? 'step' : null,
         onclick: () => { drafts.at = i; render(); },
-      }, avatar(player(c.id))))),
-      h('div.stage', said('p.by', t('guessOf', { name: who.name })), said('p.clue', card.clue), dial.el, ends(card.scale)),
-      h('div.dock', ok)),
+      }, headOf(player(c.id))))),
+      h('div.stage', whose(card), guessDial(card, check).el, ends(card.scale)),
+      h('p.tip', t('ownTip')), h('div.dock.stick', ok)),
   };
 }
 
 function reveal() {
   const r = S.reveal;
+  // The TV opens the door in front of everybody: the phone must not say it before.
+  if (S.tv && !drafts.seen) {
+    const { step } = S;
+    drafts.wait ??= setTimeout(() => {
+      if (S?.step !== step) return;
+      drafts.seen = true;
+      render();
+    }, r.show.total);
+    return { el: h('main.play', h('div.late.up', hostArt(), h('h1', t('lookUp')), h('p', t('lookUpTip')))) };
+  }
+
   const author = player(r.id);
   const dial = createDial({ zone: r.target });
-  dial.setPins(r.guesses.map((g) => ({ value: g.value, color: player(g.id).color, letter: letterOf(player(g.id).name) })));
-
-  const row = (p, note, points, extra = '') => h(`li${extra}`, avatar(p), said('span.who', p.name), h('small', note), plus(points));
+  dial.setPins(r.guesses.map((g) => ({ value: g.value, head: player(g.id).head })));
+  const row = (p, note, points, extra = '') => h(`li${extra}${p.id === S.you ? '.me' : ''}`, headOf(p), said('span.who', p.name), h('small', note), plus(points));
   const results = h('ul.results',
     r.guesses.length
       ? [row(author, t('average'), r.authorPoints, '.author'), r.guesses.map((g) => row(player(g.id), t(`p${g.points}`), g.points, `.g${g.points}`))]
       : h('li', h('span.who', t('nobody'))));
   const foot = h('div.dock.stick');
-  const el = h('main.play.reveal',
-    h('div.stage', said('p.by', t('guessOf', { name: author.name })), said('p.clue', r.clue), dial.el, ends(r.scale)),
-    results, foot);
+  const el = h('main.play.reveal', h('div.stage', whose(r), dial.el, ends(r.scale)), results, foot);
 
   const last = r.index === r.total - 1;
   const update = () => {
-    foot.replaceChildren(el.classList.contains('shown') ? hostButton(t(last ? 'toScores' : 'next'), nextStep) : '');
+    if (el.classList.contains('shown')) hostFoot(foot, t(last ? 'toScores' : 'next'), nextStep);
   };
   const show = () => { el.classList.add('shown'); update(); };
   if (drafts.seen || calm()) { dial.open(); show(); } else {
@@ -560,12 +790,13 @@ function reveal() {
 function ranking() {
   const people = S.players.filter((p) => !p.left).sort((a, b) => b.score - a.score);
   const top = Math.max(1, ...people.map((p) => p.score));
-  return h('ol.ranking', people.map((p) => {
-    const bar = h('i', { class: `bar c${p.color}` });
+  return h('ol.ranking.card', people.map((p) => {
+    const bar = h('i.bar');
+    bar.style.background = window.ART.heads[p.head].color;
     bar.style.transform = `scaleX(${p.score / top})`;
     return h(`li${p.id === S.you ? '.me' : ''}`,
       h('b.num', String(1 + people.filter((q) => q.score > p.score).length)),
-      avatar(p),
+      headOf(p),
       h('span.track', h('span.line', said('span.who', p.name), plus(S.deltas[p.id] ?? 0)), bar),
       h('b.total.num', String(p.score)));
   }));
@@ -573,7 +804,7 @@ function ranking() {
 
 function scores() {
   const foot = h('div.dock.stick');
-  const update = () => foot.replaceChildren(hostButton(t('nextRound'), nextStep));
+  const update = () => hostFoot(foot, t('nextRound'), nextStep);
   update();
   return { el: h('main.play', h('h1.ask', t('ranking')), ranking(), foot), update };
 }
@@ -583,19 +814,20 @@ function final() {
   const best = Math.max(...people.map((p) => p.score));
   const winners = people.filter((p) => p.score === best);
   const foot = h('div.dock.stick');
-  const update = () => foot.replaceChildren(hostButton(t('again'), nextStep));
+  const update = () => hostFoot(foot, t('again'), nextStep);
   update();
-  const rain = h('div.rain', { 'aria-hidden': 'true' }, Array.from({ length: 22 }, (_, i) => {
-    const s = svg('svg', { viewBox: '0 0 40 40', class: `c${i % 12}` }, svg('path', { class: 'pin-star', d: starPath(20, 20, 18) }));
+  const rain = h('div.rain', { 'aria-hidden': 'true' }, Array.from({ length: 16 }, (_, i) => {
+    const s = headOf(winners[i % winners.length] ?? me());
     s.style.left = `${(i * 37) % 100}%`;
-    s.style.animationDelay = `${(i % 7) * 0.28}s`;
-    s.style.width = `${14 + (i % 4) * 5}px`;
+    s.style.animationDelay = `${(i % 7) * 0.3}s`;
+    s.style.width = `${26 + (i % 4) * 7}px`;
     return s;
   }));
   return {
     el: h('main.play.final', rain,
-      h('div.winner', winners.map((p) => avatar(p, 'huge')),
-        said('h1', t('win', { name: winners.map((p) => isolate(p.name)).join(t('and')) }))),
+      h('div.winner', h('div', winners.map((p) => headOf(p, winners.length > 2 ? 'big' : 'huge'))),
+        said('h1', t('win', { name: winners.map((p) => isolate(p.name)).join(t('and')) })),
+        h('p.tip', t('prize'))),
       ranking(), foot),
     update,
   };
@@ -605,11 +837,22 @@ const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final };
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
 function screenKey() {
-  if (!S) return `home ${codeInUrl()} ${homeError} ${asking}`;
+  if (!S) return `home ${codeInUrl()} ${homeError} ${asking} ${tvWanted}`;
   const parts = [S.phase, S.step, S.code];
   if (S.phase === 'clue') parts.push(JSON.stringify(S.mine), drafts.editing);
-  if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards));
+  if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
+  if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
   return parts.join(' ');
+}
+
+/** Each moment has its own flat colour, up to the bar at the top of the phone. */
+const GROUNDS = { home: 'sun', lobby: 'blue', clue: 'sky', guess: 'sky', reveal: 'pink', scores: 'orange', final: 'sun' };
+function paint() {
+  const { body } = document;
+  const { phase } = screen;
+  body.dataset.phase = phase;
+  body.dataset.ground = phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 
 function render(force = false) {
@@ -622,7 +865,7 @@ function render(force = false) {
   const built = !S ? { el: asking ? h('main.play') : home() } : SCREENS[S.phase]();
   screen = { key: screenKey(), phase: S?.phase ?? 'home', update: built.update };
   $app.replaceChildren(topbar(), h('div.linkbar', { role: 'status' }), built.el);
-  document.body.dataset.phase = screen.phase;
+  paint();
   if (moved) scrollTo(0, 0);
   showLink();
 }

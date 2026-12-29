@@ -1,0 +1,308 @@
+import { GAMES } from './games/index.js';
+import { clean } from './text.js';
+
+export const MAX_PLAYERS = 12;
+export const HEADS = 12; // characters to choose from, drawn in public/art.js
+export const MAX_NAME = 16;
+export const MAX_TVS = 3;
+export const MAX_END = 28; // letters at one end of a scale
+export const MAX_OWN_EACH = 6;
+
+const FORMAT = 1; // grows when saved tables change shape
+// A table whose phones all fell asleep can still be brought back this much later.
+const MAX_AGE_MS = 7 * 24 * 3600_000;
+// Grace given to a phone that sends its last move right at the buzzer.
+const GRACE_MS = 1200;
+// How long the host can be offline before someone else takes over.
+export const HOST_TIMEOUT_MS = 25_000;
+
+/** The people around the table, the game they picked and the TVs that show it. */
+export class Table {
+  constructor(code, { rng = Math.random, now = Date.now } = {}) {
+    this.code = code;
+    this.rng = rng;
+    this.now = now;
+    this.players = new Map(); // public id -> player
+    this.hostId = null;
+    this.nextId = 1;
+    this.tvs = new Map(); // secret id of a TV -> is it connected?
+    this.lang = 'ar'; // what the TV is written in
+    this.phase = 'lobby'; // lobby, or a phase of the game
+    this.step = 0; // grows on every phase change, so late taps are ignored
+    this.deadline = null;
+    this.pick = 'mouja'; // the game chosen in the lobby
+    this.settings = Object.fromEntries(Object.values(GAMES).map((G) => [G.key, G.defaults()]));
+    this.game = null;
+    this.own = []; // scales written by the players: { n, by, a, b }
+    this.nextOwn = 1;
+    this.used = new Set(); // built-in cards this table has already seen
+    this.touched = now();
+  }
+
+  // ---------- people ----------
+
+  bySid(sid) {
+    for (const p of this.players.values()) if (p.sid === sid) return p;
+    return null;
+  }
+
+  present() {
+    return [...this.players.values()].filter((p) => !p.left);
+  }
+
+  get tvOn() {
+    return [...this.tvs.values()].some(Boolean);
+  }
+
+  freeHead() {
+    const used = new Set(this.present().map((p) => p.head));
+    const free = Array.from({ length: HEADS }, (_, i) => i).filter((i) => !used.has(i));
+    return free[Math.floor(this.rng() * free.length)] ?? 0;
+  }
+
+  /** Adds a player, or brings back the one who already had this secret id. */
+  join(sid, rawName) {
+    const known = this.bySid(sid);
+    if (known) {
+      if (known.left) {
+        if (this.present().length >= MAX_PLAYERS) return { error: 'full' };
+        if (this.present().some((p) => p.head === known.head)) known.head = this.freeHead();
+        known.left = false;
+      }
+      known.connected = true;
+      this.hostId ??= known.id;
+      return { player: known };
+    }
+    const name = clean(rawName, MAX_NAME);
+    if (!name) return { error: 'name' };
+    if (this.present().length >= MAX_PLAYERS) return { error: 'full' };
+
+    const taken = new Set(this.present().map((p) => p.name.toLowerCase()));
+    let unique = name;
+    for (let n = 2; taken.has(unique.toLowerCase()); n++) unique = `${name} ${n}`;
+
+    const player = {
+      id: `p${this.nextId++}`, sid, name: unique, head: this.freeHead(),
+      score: 0, connected: true, left: false, playing: false, lastSeen: this.now(),
+    };
+    this.players.set(player.id, player);
+    this.hostId ??= player.id;
+    return { player };
+  }
+
+  setHead(id, head) {
+    if (this.phase !== 'lobby' || !Number.isInteger(head) || head < 0 || head >= HEADS) return;
+    if (this.present().some((p) => p.head === head)) return;
+    this.players.get(id).head = head;
+  }
+
+  setConnected(id, connected) {
+    const p = this.players.get(id);
+    if (!p) return;
+    p.connected = connected;
+    p.lastSeen = this.now();
+  }
+
+  remove(id) {
+    const p = this.players.get(id);
+    if (!p || p.left) return;
+    p.left = true;
+    p.connected = false;
+    p.playing = false;
+    this.own = this.own.filter((o) => o.by !== id);
+    if (this.phase === 'lobby') this.players.delete(id);
+    if (this.hostId === id) this.passHost();
+    if (this.phase !== 'lobby' && this.present().length < 2) return this.toLobby();
+    this.advanceIfReady();
+  }
+
+  passHost() {
+    const people = this.present();
+    this.hostId = (people.find((p) => p.connected) ?? people[0])?.id ?? null;
+  }
+
+  // ---------- TVs ----------
+
+  addTv(id) {
+    if (!this.tvs.has(id) && this.tvs.size >= MAX_TVS) return false;
+    this.tvs.set(id, true);
+    return true;
+  }
+
+  // ---------- before the game ----------
+
+  configure({ lang, ...patch }) {
+    if (lang === 'ar' || lang === 'lt') this.lang = lang;
+    if (this.phase === 'lobby') GAMES[this.pick].configure(this.settings[this.pick], patch);
+  }
+
+  /** A scale of their own; nobody else sees it until it comes out. */
+  addOwn(id, rawA, rawB) {
+    const [a, b] = [clean(rawA, MAX_END), clean(rawB, MAX_END)];
+    if (this.phase !== 'lobby' || !a || !b || a === b) return;
+    if (this.own.filter((o) => o.by === id).length >= MAX_OWN_EACH) return;
+    if (this.own.some((o) => o.a === a && o.b === b)) return;
+    this.own.push({ n: this.nextOwn++, by: id, a, b });
+  }
+
+  dropOwn(id, n) {
+    if (this.phase === 'lobby') this.own = this.own.filter((o) => o.n !== n || o.by !== id);
+  }
+
+  // ---------- flow ----------
+
+  shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  enter(phase, seconds = null) {
+    this.phase = phase;
+    this.step++;
+    this.deadline = seconds ? this.now() + seconds * 1000 : null;
+  }
+
+  start() {
+    const Game = GAMES[this.pick];
+    if (this.phase !== 'lobby') return;
+    if (this.present().filter((p) => p.connected).length < Game.minPlayers) return;
+    for (const p of this.present()) p.score = 0;
+    this.game = new Game(this);
+    this.game.start();
+  }
+
+  act(id, m) {
+    if (!this.game) return;
+    this.game.act(id, m);
+    this.advanceIfReady();
+  }
+
+  isDone(id) {
+    return !this.game || !this.players.get(id)?.playing || this.game.isDone(id);
+  }
+
+  advanceIfReady() {
+    // Closing a phase can open one that nobody has anything to do in.
+    for (let step = null; step !== this.step;) {
+      step = this.step;
+      if (this.game?.waiting() && this.present().every((p) => this.isDone(p.id))) this.game.close();
+    }
+  }
+
+  /** Goes on without those who are still busy. */
+  skip() {
+    if (!this.game?.waiting()) return;
+    this.game.close();
+    this.advanceIfReady();
+  }
+
+  next() {
+    this.game?.next();
+    this.advanceIfReady();
+  }
+
+  toLobby() {
+    for (const p of [...this.players.values()]) {
+      if (p.left) this.players.delete(p.id);
+      else Object.assign(p, { score: 0, playing: false });
+    }
+    this.game = null;
+    this.enter('lobby');
+  }
+
+  /** Called every second. Returns true when something changed. */
+  tick() {
+    const step = this.step;
+    const host = this.hostId;
+    if (this.deadline && this.now() > this.deadline + GRACE_MS) this.skip();
+    const h = this.players.get(this.hostId);
+    if (h && !h.connected && this.now() - h.lastSeen > HOST_TIMEOUT_MS
+        && this.present().some((p) => p.connected)) this.passHost();
+    return step !== this.step || host !== this.hostId;
+  }
+
+  // ---------- what may be seen ----------
+
+  common() {
+    return {
+      code: this.code,
+      host: this.hostId,
+      pick: this.pick,
+      phase: this.phase,
+      step: this.step,
+      settings: this.settings[this.pick],
+      lang: this.lang,
+      own: this.own.length,
+      remaining: this.deadline ? Math.max(0, this.deadline - this.now()) : null,
+      players: [...this.players.values()].filter((p) => !p.left || this.game?.mentions(p.id)).map((p) => ({
+        id: p.id, name: p.name, head: p.head, score: p.score, left: p.left,
+        connected: p.connected, playing: p.playing, done: this.isDone(p.id),
+      })),
+    };
+  }
+
+  /** What one phone is allowed to see. */
+  view(id) {
+    return {
+      t: 'state',
+      you: id,
+      tv: this.tvOn,
+      ...this.common(),
+      ...(this.game ? this.game.view(id) : { myOwn: this.own.filter((o) => o.by === id).map(({ n, a, b }) => ({ n, a, b })) }),
+    };
+  }
+
+  /** What the whole room may see: never anybody's secret. */
+  tvView() {
+    return { t: 'table', ...this.common(), ...this.game?.tvView() };
+  }
+
+  // ---------- after a restart ----------
+
+  save() {
+    return {
+      v: FORMAT,
+      at: this.now(),
+      code: this.code,
+      hostId: this.hostId,
+      nextId: this.nextId,
+      players: [...this.players.values()].map(({ connected, lastSeen, ...p }) => p),
+      tvs: [...this.tvs.keys()],
+      lang: this.lang,
+      phase: this.phase,
+      step: this.step,
+      remaining: this.deadline ? Math.max(0, this.deadline - this.now()) : null,
+      pick: this.pick,
+      settings: this.settings,
+      own: this.own,
+      nextOwn: this.nextOwn,
+      used: [...this.used],
+      game: this.game?.save() ?? null,
+    };
+  }
+
+  /** Is this something save() made, recent enough and in today's shape? */
+  static accepts(data, now = Date.now()) {
+    return data?.v === FORMAT && Boolean(GAMES[data.pick]) && now - data.at < MAX_AGE_MS;
+  }
+
+  static load(data, opts) {
+    const table = new Table(data.code, opts);
+    const now = table.now();
+    for (const k of ['hostId', 'nextId', 'lang', 'phase', 'step', 'pick', 'own', 'nextOwn']) table[k] = data[k];
+    for (const G of Object.values(GAMES)) Object.assign(table.settings[G.key], data.settings[G.key]);
+    for (const p of data.players) table.players.set(p.id, { ...p, connected: false, lastSeen: now });
+    for (const id of data.tvs) table.tvs.set(id, false);
+    table.used = new Set(data.used);
+    // Everybody needs a moment to find their place again.
+    if (data.remaining !== null) table.deadline = now + Math.max(data.remaining, 30_000);
+    if (data.game) {
+      table.game = new GAMES[data.pick](table);
+      table.game.load(data.game);
+    }
+    return table;
+  }
+}

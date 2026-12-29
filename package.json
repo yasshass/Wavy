@@ -1,8 +1,8 @@
 {
-  "name": "3al-mouja",
-  "version": "1.0.0",
+  "name": "yezzi-bla-l3eb",
+  "version": "2.0.0",
   "private": true,
-  "description": "A Wavelength-style party game in Tunisian dialect, played with one phone per player.",
+  "description": "Party games in Tunisian dialect: one phone per player, and the TV if there is one.",
   "type": "module",
   "main": "server.js",
   "scripts": {

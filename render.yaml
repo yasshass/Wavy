@@ -7,3 +7,7 @@ services:
     buildCommand: npm ci --omit=dev
     startCommand: node server.js
     healthCheckPath: /healthz
+    envVars:
+      # Seals the copies of a table kept by the phones, so a game survives a restart.
+      - key: TABLE_KEY
+        generateValue: true

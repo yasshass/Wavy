@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { createGameServer } from '../server.js';
+import { createSeal } from '../save.js';
 
-const { http, wss } = createGameServer();
+const { http, wss, tables } = createGameServer({ tickMs: 100, gatherMs: 300, seal: createSeal('test key') });
 http.listen(0);
 await once(http, 'listening');
 const { port } = http.address();
@@ -35,14 +36,14 @@ class Phone {
 }
 
 test('serves the page on / and on a table link, and nothing outside public', async () => {
-  for (const path of ['/', '/BCDF']) {
+  for (const path of ['/', '/BCDF', '/tv/BCDF']) {
     const res = await fetch(base + path);
     assert.equal(res.status, 200);
     const html = await res.text();
     assert.ok(!html.includes('{{ORIGIN}}') && html.includes(base));
   }
   assert.equal(await (await fetch(`${base}/healthz`)).text(), 'ok');
-  for (const path of ['/server.js', '/%2e%2e/server.js', '/package.json', '/game.js']) {
+  for (const path of ['/server.js', '/%2e%2e/server.js', '/package.json', '/table.js', '/games/mouja.js']) {
     assert.equal((await fetch(base + path)).status, 404, path);
   }
 });
@@ -95,4 +96,91 @@ test('unknown tables, strangers and kicked players get a clear answer', async ()
   b.ws.send('not json'); b.ws.send('null'); b.ws.send('[]');
   b.send({ t: 'ping' });
   await b.until((m) => m.t === 'pong');
+});
+
+class Tv extends Phone {
+  constructor(n) { super(n); this.id = `tv-number-000000${n}`; }
+  async open() { await super.open(); this.ws.send(JSON.stringify({ t: 'tv', id: this.id })); return this; }
+}
+const last = (p, t) => p.log.filter((m) => m.t === t).at(-1);
+
+test('a TV gets its own page, also on the short address', async () => {
+  const ua = 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 5.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/5.0 TV Safari/537.36';
+  const res = await fetch(`${base}/`, { headers: { 'user-agent': ua }, redirect: 'manual' });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), '/tv');
+  const phone = 'Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Mobile Safari/537.36';
+  assert.equal((await fetch(`${base}/`, { headers: { 'user-agent': phone }, redirect: 'manual' })).status, 200);
+  for (const path of ['/tv', '/tv/test']) assert.match(await (await fetch(base + path)).text(), /tv[-a-z]*\.js/);
+});
+
+test('a phone links a TV by its code; the TV can be sent away and comes back by itself', async () => {
+  const [tv, a] = [await new Tv(1).open(), await new Phone(11).open()];
+  const wait = await tv.until((m) => m.t === 'wait');
+  assert.ok(wait.qr.url.endsWith(`/tv/${wait.code}`) && wait.qr.d.startsWith('M'));
+  a.send({ t: 'create' });
+  const { code } = await a.until((m) => m.t === 'state');
+  a.send({ t: 'link', code: 'ZZZZ' });
+  await a.until((m) => m.t === 'note' && m.code === 'notv');
+  a.send({ t: 'link', code: wait.code.toLowerCase() });
+  await a.until((m) => m.t === 'state' && m.tv);
+  const seen = await tv.until((m) => m.t === 'table');
+  assert.equal(seen.code, code);
+  assert.ok(seen.qr.url.endsWith(`/${code}`));
+
+  tv.ws.terminate();
+  await a.until(() => a.state.tv === false);
+  const back = await new Tv(1).open();
+  await back.until((m) => m.t === 'table' && m.code === code);
+  await a.until(() => a.state.tv === true);
+  // A TV only watches: it cannot start, leave or kick.
+  back.ws.send(JSON.stringify({ t: 'kick', id: a.state.you }));
+
+  a.send({ t: 'unlink' });
+  await back.until((m) => m.t === 'wait');
+  await a.until(() => a.state.tv === false);
+  assert.equal(a.state.players.length, 1);
+});
+
+test('after a restart the phones bring the table back, the newest copy wins', async () => {
+  const phones = await Promise.all([21, 22, 23].map((n) => new Phone(n).open()));
+  const [a, b, c] = phones;
+  const tv = await new Tv(2).open();
+  a.send({ t: 'create' });
+  const { code } = await a.until((m) => m.t === 'state');
+  const older = (await a.until((m) => m.t === 'save')).save;
+  b.send({ t: 'join', code }); c.send({ t: 'join', code });
+  a.send({ t: 'link', code: (await tv.until((m) => m.t === 'wait')).code });
+  await a.until((m) => m.players?.length === 3 && m.tv);
+  a.send({ t: 'start' });
+  await Promise.all(phones.map((p) => p.until((m) => m.phase === 'clue')));
+  b.send({ t: 'clue', text: 'كفتاجي', step: b.state.step });
+  await a.until((m) => m.players?.some((p) => p.done));
+  const { save } = await new Promise((r) => { setTimeout(() => r(last(b, 'save')), 250); });
+  assert.ok(!Buffer.from(save, 'base64url').toString('latin1').includes('sid-number'), 'unreadable on the phone');
+  const { target } = a.state.mine;
+
+  tables.delete(code); // the server forgot everything
+  for (const p of [...phones, tv]) p.ws.terminate();
+  const [a2, b2, c2, x] = await Promise.all([21, 22, 23, 24].map((n) => new Phone(n).open()));
+  const tv2 = await new Tv(2).open();
+  await tv2.until((m) => m.t === 'wait');
+  a2.send({ t: 'resume', code });
+  await a2.until((m) => m.code === 'gone');
+  x.send({ t: 'restore', code, save });
+  await x.until((m) => m.code === 'who');
+  x.send({ t: 'restore', code, save: `${save.slice(0, -4)}AAAA` });
+  await x.until((m) => m.code === 'gone');
+  a2.send({ t: 'restore', code, save: older }); // slept through the start of the game
+  b2.send({ t: 'restore', code, save });
+  c2.send({ t: 'restore', code, save });
+  await Promise.all([a2, b2, c2].map((p) => p.until((m) => m.phase === 'clue' && m.players.every((q) => q.connected))));
+  assert.equal(a2.state.mine.target, target);
+  assert.equal(b2.state.mine.clue, 'كفتاجي');
+  await tv2.until((m) => m.t === 'table' && m.phase === 'clue');
+  // Late, but the table is there again.
+  a2.ws.terminate();
+  const a3 = await new Phone(21).open();
+  a3.send({ t: 'restore', code, save: older });
+  await a3.until((m) => m.phase === 'clue');
 });

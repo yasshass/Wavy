@@ -11,6 +11,15 @@ export function svg(tag, attrs = {}, ...kids) {
   return el;
 }
 
+/** One of the heads of art.js, drawn around a point of the dial. */
+function headAt(n, x, y, size) {
+  const g = svg('g');
+  g.innerHTML = window.ART.head(n);
+  const el = g.firstChild;
+  for (const [k, v] of Object.entries({ x: x - size / 2, y: y - size / 2, width: size, height: size })) el.setAttribute(k, v.toFixed(1));
+  return g;
+}
+
 /** Point at radius r for a position between 0 and 100. */
 function at(value, r) {
   const a = Math.PI * (1 - value / 100);
@@ -21,16 +30,6 @@ const f = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
 function wedge(from, to, r0, r1) {
   return `M${f(at(from, r0))}L${f(at(from, r1))}A${r1} ${r1} 0 0 1 ${f(at(to, r1))}`
     + `L${f(at(to, r0))}${r0 ? `A${r0} ${r0} 0 0 0 ${f(at(from, r0))}` : ''}Z`;
-}
-
-/** Eight-pointed star, as on Nabeul tiles. */
-export function starPath(cx, cy, r) {
-  const pts = Array.from({ length: 16 }, (_, i) => {
-    const a = (Math.PI * i) / 8 - Math.PI / 2;
-    const q = i % 2 ? r * 0.8 : r;
-    return `${(cx + q * Math.cos(a)).toFixed(2)} ${(cy + q * Math.sin(a)).toFixed(2)}`;
-  });
-  return `M${pts.join('L')}Z`;
 }
 
 function leaf(side) {
@@ -72,11 +71,12 @@ function leaf(side) {
  * @param {number|null} [o.zone]   centre of the zone, when this phone may see it
  * @param {boolean} [o.open]       start with the door open
  * @param {number|null} [o.value]  cursor position; null draws no cursor
+ * @param {number} [o.head]        head held by the cursor: the player's own
  * @param {string} [o.label]       accessible name; makes the cursor draggable
  * @param {string[]} [o.ends]      the two ends of the scale, read out with the value
  * @param {(v:number)=>void} [o.onChange] called when the finger lifts
  */
-export function createDial({ zone = null, open = false, value = null, label, ends, onChange } = {}) {
+export function createDial({ zone = null, open = false, value = null, head = 0, label, ends, onChange } = {}) {
   const id = `d${++serial}`;
   const el = svg('svg', { viewBox: '0 0 400 214', class: `dial${open ? ' open' : ''}` });
 
@@ -116,17 +116,20 @@ export function createDial({ zone = null, open = false, value = null, label, end
   inside.append(leaf(-1), leaf(1));
 
   const step = svg('path', { class: 'step', d: `M0 ${CY}H400V214H0Z` });
-  const needle = svg('g', { class: 'needle' },
-    svg('path', { d: `M${CX - 4} ${CY}L${CX - 2} 66H${CX + 2}L${CX + 4} ${CY}Z` }),
-    svg('path', { class: 'grip', d: starPath(CX, 58, 17) }),
-    svg('circle', { class: 'grip-dot', cx: CX, cy: 58, r: 5 }));
+  const HELD = 66; // how high the head sits on the needle
+  const needle = svg('g', { class: 'needle' }, svg('path', { d: `M${CX - 4} ${CY}L${CX - 3} 38H${CX + 3}L${CX + 4} ${CY}Z` }));
+  if (value !== null) {
+    needle.append(svg('g', { class: 'grip' }, svg('circle', { cx: CX, cy: HELD, r: 31 }), headAt(head, CX, HELD, 50)));
+  }
   const hub = svg('path', { class: 'hub', d: `M${CX - 17} ${CY}A17 17 0 0 1 ${CX + 17} ${CY}Z` });
 
   let current = value;
   const draw = () => {
     needle.style.display = current === null ? 'none' : '';
     if (current === null) return;
-    needle.setAttribute('transform', `rotate(${current * 1.8 - 90} ${CX} ${CY})`);
+    const turn = current * 1.8 - 90;
+    needle.setAttribute('transform', `rotate(${turn} ${CX} ${CY})`);
+    needle.lastChild.setAttribute('transform', `rotate(${-turn} ${CX} ${HELD})`); // the head stays upright
     if (label) {
       el.setAttribute('aria-valuenow', Math.round(current));
       if (ends) el.setAttribute('aria-valuetext', `${ends[0]} ${Math.round(100 - current)}, ${ends[1]} ${Math.round(current)}`);
@@ -184,25 +187,27 @@ export function createDial({ zone = null, open = false, value = null, label, end
   return {
     el,
     open: () => el.classList.add('open'),
-    /** Everyone's cursors: [{ value, color, letter }] */
+    /** Everyone's cursors: [{ value, head }] */
     setPins(pins) {
-      const lines = svg('g'), stars = svg('g'); // stars stay above every line
-      const rings = [104, 74, 132, 44];
-      const lastAt = rings.map(() => -99); // last position used on each ring
+      const lines = svg('g'), heads = svg('g'); // heads stay above every line
+      const size = pins.length > 6 ? 40 : 48;
+      const placed = [];
       for (const p of [...pins].sort((a, b) => a.value - b.value)) {
-        let ring = lastAt.findIndex((v) => p.value - v > 8);
-        if (ring < 0) ring = lastAt.indexOf(Math.min(...lastAt));
-        lastAt[ring] = p.value;
-        const [x, y] = at(p.value, rings[ring]);
-        const d = `M${f(at(p.value, 17))}L${f(at(p.value, 160))}`;
-        const letter = svg('text', { class: 'pin-letter', x: x.toFixed(1), y: y.toFixed(1) });
-        letter.textContent = p.letter;
-        lines.append(svg('g', { class: `c${p.color}` },
-          svg('path', { class: 'pin-edge', d }), svg('path', { class: 'pin-line', d })));
-        stars.append(svg('g', { class: `c${p.color}` },
-          svg('path', { class: 'pin-star', d: starPath(x, y, 15) }), letter));
+        // Each head sits somewhere on its own line, as far as possible from the others.
+        let best = -1, spot;
+        for (let r = 142; r >= 46; r -= 6) {
+          const [x, y] = at(p.value, r);
+          const here = [x, Math.min(y, CY - size / 2)];
+          // Far enough is enough: then the place closest to the arch wins.
+          const free = Math.min(size * 1.05, ...placed.map((q) => Math.max(Math.abs(here[0] - q[0]), Math.abs(here[1] - q[1]) * 0.9)));
+          if (free > best + 0.01) { best = free; spot = here; }
+        }
+        placed.push(spot);
+        const d = `M${f(at(p.value, 13))}L${f(at(p.value, 162))}`;
+        lines.append(svg('path', { class: 'pin-edge', d }), svg('path', { class: 'pin-line', d }));
+        heads.append(headAt(p.head, ...spot, size));
       }
-      pinLayer.replaceChildren(lines, stars);
+      pinLayer.replaceChildren(lines, heads);
     },
   };
 }

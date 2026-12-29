@@ -1,6 +1,8 @@
 // Each scale: [left (Arabic), right (Arabic), left (Latin), right (Latin)].
+// A word on its own opens a theme, up to the next one.
 // Latin spelling: 3=ع 5=خ 7=ح 8=غ 9=ق ch=ش
 const RAW = [
+  'life',
   ['رخيص', 'غالي', 'r5is', '8ali'],
   ['بارد', 'سخون', 'bered', 's5oun'],
   ['ساهل', 'صعيب', 'sehel', 's3ib'],
@@ -16,6 +18,7 @@ const RAW = [
   ['مخبّي', 'باين', 'm5abbi', 'bayen'],
 
   // الماكلة
+  'food',
   ['ماكلة ماسطة', 'ماكلة بنينة', 'mekla masta', 'mekla bnina'],
   ['ماكلة موش حارّة', 'ماكلة حارّة نار', 'mekla mouch 7arra', 'mekla 7arra nar'],
   ['حلو برشا', 'مالح برشا', '7lou barcha', 'male7 barcha'],
@@ -30,6 +33,7 @@ const RAW = [
   ['باهي للصحة', 'يضرّ الصحة', 'behi lessa77a', 'ydhorr essa77a'],
 
   // البلايص والسفر
+  'world',
   ['بلاصة هادية', 'بلاصة فيها الحس', 'blasa hedya', 'blasa fiha el 7ess'],
   ['بلاصة تمشيلها مرّة', 'بلاصة تسكن فيها', 'blasa temchilha marra', 'blasa toskon fiha'],
   ['بحر موسّخ', 'بحر يهبّل', 'b7ar mwassa5', 'b7ar yhabbel'],
@@ -42,6 +46,7 @@ const RAW = [
   ['تونسي قحّ', 'متاع برّا', 'tounsi 9o77', 'mta3 barra'],
 
   // الناس والأجيال
+  'people',
   ['متاع الصغار', 'متاع الكبار', 'mta3 es8ar', 'mta3 lekbar'],
   ['متاع جدّي', 'متاع جيل اليوم', 'mta3 jeddi', 'mta3 jil lyoum'],
   ['ماما ترضى', 'ماما تقتلني', 'mama tardha', 'mama to9tolni'],
@@ -54,6 +59,7 @@ const RAW = [
   ['نعملوها قدّام الناس', 'نعملوها في السرّ', 'na3mlouha 9oddem ennes', 'na3mlouha fesserr'],
 
   // الإحساس
+  'life',
   ['ما يضحّكش', 'يقتل بالضحك', 'ma ydha77akch', 'yo9tel bedhe7k'],
   ['ما يخوّفش', 'يخوّف برشا', 'ma y5awwefch', 'y5awwef barcha'],
   ['يحشّم', 'يشرّف', 'y7acchem', 'ycharref'],
@@ -79,6 +85,7 @@ const RAW = [
   ['مادّة ساهلة في الليسي', 'مادّة تعقّد', 'madda sehla fel lycée', 'madda t3a99ed'],
 
   // الفن والتلفزة
+  'show',
   ['غناية حزينة', 'غناية تشطّح', '8neya 7zina', '8neya tchatta7'],
   ['غناية ترقّد', 'غناية تشعّل العرس', '8neya tra99ed', '8neya tcha33el el 3ers'],
   ['فنّان ما يسمع بيه حدّ', 'فنّان يسمعوه الناس الكل', 'fannen ma yesma3 bih 7add', 'fannen yesm3ouh ennes elkoll'],
@@ -88,6 +95,7 @@ const RAW = [
   ['موضة قديمة', 'موضة جديدة', 'mouda 9dima', 'mouda jdida'],
 
   // اللبسة والدار
+  'life',
   ['لبسة للدار', 'لبسة للعرس', 'lebsa leddar', 'lebsa lel 3ers'],
   ['ما يلبسو حدّ', 'يلبسوه الناس الكل', 'ma yelbsou 7add', 'yelbsouh ennes elkoll'],
   ['ما يشدّش بلاصة', 'يعبّي الدار', 'ma ychedch blasa', 'y3abbi eddar'],
@@ -96,6 +104,7 @@ const RAW = [
   ['ظلام', 'ضوّ', 'dhlem', 'dhaww'],
 
   // الحيوانات والرياضة
+  'odd',
   ['حيوان ضعيف', 'حيوان قوي', '7ayawen dh3if', '7ayawen 9wi'],
   ['حيوان تربّيه في الدار', 'حيوان تهرب منّو', '7ayawen trabbih feddar', '7ayawen tohreb mennou'],
   ['يمشي بالشوية', 'يطير طيران', 'yemchi bechwaya', 'ytir tayaran'],
@@ -103,6 +112,7 @@ const RAW = [
   ['لاعب عادي', 'لاعب أسطورة', 'la33ab 3adi', 'la33ab ostoura'],
 
   // الحياة
+  'life',
   ['متاع شتاء', 'متاع صيف', 'mta3 chté', 'mta3 sif'],
   ['متاع الصباح', 'متاع الليل', 'mta3 essbe7', 'mta3 ellil'],
   ['ما يلزمش', 'لازم برشا', 'ma yelzemch', 'lezem barcha'],
@@ -127,6 +137,7 @@ const RAW = [
   // ---------- الضحك والمفاجآت ----------
 
   // المشاهير والفرجة
+  'show',
   ['ممثّل ماسط', 'ممثّل يهبّل', 'momathel maset', 'momathel yhabbel'],
   ['مغنّي صغير', 'مغنّي شارف', 'mo8anni s8ir', 'mo8anni charef'],
   ['مغنّي صوتو خايب', 'مغنّي صوتو يهبّل', 'mo8anni soutou 5ayeb', 'mo8anni soutou yhabbel'],
@@ -139,6 +150,7 @@ const RAW = [
   ['ما يشوفو حدّ', 'يعمل البوز', 'ma ychoufou 7add', 'ya3mel el buzz'],
 
   // الماكلة
+  'food',
   ['سندويتش حزين', 'سندويتش ملوك', 'sandwich 7zin', 'sandwich mlouk'],
   ['ماكلة السبيطار', 'ماكلة العمر', 'meklet essbitar', 'meklet el 3mor'],
   ['ماكلة تتاكل في الظلام', 'ماكلة للأنستا', 'mekla tetekel fedhlem', 'mekla lel insta'],
@@ -152,6 +164,7 @@ const RAW = [
   ['متاع كل يوم', 'متاع رمضان برك', 'mta3 kol youm', 'mta3 romdhan bark'],
 
   // العايلة والجيران
+  'people',
   ['النسيبة ترضى', 'النسيبة تتغشّش', 'ennsiba tardha', 'ennsiba tet8acchech'],
   ['ضيف مرحبا بيه', 'ضيف وقتاش يروّح؟', 'dhif mar7ba bih', 'dhif wa9tech yrawwa7?'],
   ['خويا الصغير يعملها', 'حتّى بابا ما يعملهاش', '5ouya es8ir ya3melha', '7atta baba ma ya3melhech'],
@@ -182,6 +195,7 @@ const RAW = [
   ['يموت في الغابة بعد ساعة', 'يولّي ملك الغابة', 'ymout fel 8aba ba3d se3a', 'ywalli malik el 8aba'],
 
   // المواقف
+  'odd',
   ['موقف عادي', 'نحبّ الأرض تبلعني', 'maw9ef 3adi', 'n7ebb el ardh tabla3ni'],
   ['ميساج عادي', 'ميساج تندم عليه', 'message 3adi', 'message tendem 3lih'],
   ['سؤال عادي', 'سؤال ما يتسألش', 'sou2el 3adi', 'sou2el ma yetsa2elch'],
@@ -201,6 +215,7 @@ const RAW = [
   ['رقدة في الكار', 'رقدة ملوك', 'ra9da fel kar', 'ra9da mlouk'],
 
   // تونس والدنيا
+  'world',
   ['بلاد موسّخة', 'بلاد نظيفة', 'bled mwass5a', 'bled ndhifa'],
   ['بلاد ساقعة', 'بلاد تشوي', 'bled sa93a', 'bled tchwi'],
   ['مدينة يهربو منها', 'مدينة يهربولها', 'mdina yohrbou menha', 'mdina yohrboulha'],
@@ -214,6 +229,7 @@ const RAW = [
   ['تحسينة غلطة', 'تحسينة متاع نجم', 'ta7sina 8alta', 'ta7sina mta3 star'],
 
   // الحيوانات
+  'odd',
   ['حيوان يفهمك', 'حيوان يحقرك', '7ayawen yefhmek', '7ayawen ya79rek'],
   ['حيوان بشع', 'حيوان مزيان', '7ayawen bche3', '7ayawen mezyen'],
   ['نقتلها بالشلاكة', 'نخلّيلها الدار', 'no9tolha bel chleka', 'n5allilha eddar'],
@@ -240,4 +256,11 @@ const RAW = [
   ['يغرق كي الحجرة', 'يعوم', 'ya8re9 ki el 7ajra', 'y3oum'],
 ];
 
-export const SCALES = RAW.map(([a, b, x, y]) => ({ ar: [a, b], lt: [x, y] }));
+export const THEMES = ['food', 'people', 'world', 'show', 'life', 'odd'];
+
+let theme;
+export const SCALES = RAW.flatMap((line) => {
+  if (typeof line === 'string') { theme = line; return []; }
+  const [a, b, x, y] = line;
+  return [{ theme, ar: [a, b], lt: [x, y] }];
+});

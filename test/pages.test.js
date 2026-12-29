@@ -23,10 +23,13 @@ test('every text of the phones exists in both scripts, with the same blanks to f
     assert.equal(blanks(pair[0]), blanks(pair[1]), key);
   }
   for (const theme of THEMES) assert.ok(STRINGS[theme], theme);
+  // The second of two texts with one name would silently take the place of the first.
+  const names = [...read('i18n.js').matchAll(/^  (\w+): \[/gm)].map((m) => m[1]);
+  assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), []);
 });
 
 test('every text the phone app asks for exists', () => {
-  const app = read('app.js') + read('turns.js') + read('serr.js') + read('pen.js') + read('except.js') + read('soiree.js');
+  const app = read('app.js') + read('turns.js') + read('serr.js') + read('pen.js') + read('except.js') + read('buzz.js') + read('soiree.js');
   const asked = [...app.matchAll(/\bt\('(\w+)'/g)].map((m) => m[1]);
   assert.ok(asked.length > 90);
   for (const key of asked) assert.ok(STRINGS[key], key);
@@ -62,8 +65,8 @@ test('every game has its name, its rules, its choices and its drawing', () => {
 
 test('the TV has its words for the other games in both scripts', () => {
   const window = {};
-  new Function('window', read('tv-turns.js') + read('tv-serr.js') + read('tv-pen.js') + read('tv-except.js') + read('tv-soiree.js'))(window);
-  const parts = [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.eveningOnTv];
+  new Function('window', read('tv-turns.js') + read('tv-serr.js') + read('tv-pen.js') + read('tv-except.js') + read('tv-buzz.js') + read('tv-soiree.js'))(window);
+  const parts = [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.eveningOnTv];
   const texts = Object.assign({}, ...parts.map((x) => x.texts));
   const says = Object.assign({}, ...parts.map((x) => x.says));
   // One file must not take the words of the other.
@@ -86,7 +89,7 @@ test('there is a head for every seat', () => {
 
 // TV browsers stay at the version they were sold with; Chrome 38 stops at the first new word.
 test('the TV files only use what a 2014 browser understands', () => {
-  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-pen.js', 'tv-except.js', 'tv-soiree.js', 'tv-test.js', 'art.js', 'old.js']) {
+  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-pen.js', 'tv-except.js', 'tv-buzz.js', 'tv-soiree.js', 'tv-test.js', 'art.js', 'old.js']) {
     const code = read(name).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
     for (const word of [/\b(const|let|class|async|await)\s/, /=>/, /`/, /\.\.\.\w/, /\bfetch\(/, /Object\.(assign|entries|values)/, /\.includes\(/, /\.(append|remove|replaceChildren)\(/]) {
       assert.ok(!word.test(code), `${name} uses ${word}`);

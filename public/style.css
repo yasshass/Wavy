@@ -144,7 +144,7 @@ label,legend{font-weight:600}
 .game{background:var(--sun)}
 .game p{font-weight:600}
 .game header{gap:12px}
-.game header h2{flex:1}
+.game header h2{flex:1;min-width:min-content}
 .game header .plain{color:var(--ink)}
 .game .soon{font-size:15px;font-weight:500;margin:4px 0 10px}
 .game .soon:last-child{margin-bottom:0}
@@ -183,6 +183,8 @@ fieldset:disabled .choices :checked+span{background:#e4e9f0;color:var(--ink)}
 .pair input:not([type=radio]):not([type=checkbox]){font-size:16px;padding-inline:12px}
 .mine:empty{display:none}
 .mine li{display:flex;align-items:center;gap:8px;font-weight:600;border-bottom:2px solid var(--line)}
+.mine li.two{display:grid;grid-template-columns:fit-content(45%) auto 1fr auto}
+.mine li span{overflow-wrap:anywhere}
 .mine li i{flex:none;width:16px;height:4px;border-radius:2px;background:var(--boug)}
 .tvoff,.tvon{display:grid;gap:10px}
 .address{padding:8px 10px;border-radius:14px;background:var(--ink);color:var(--sun);font-weight:700;font-size:18px;text-align:center;overflow-wrap:anywhere}
@@ -691,5 +693,55 @@ dialog::backdrop{background:#0b1b33b8}
   .stage .dial{width:min(100%,56vh);margin:auto}.main{min-height:54px;font-size:24px}.hello{width:32vh}}
 @media (max-height:720px){.near{font-size:25px}.told li{padding:6px 11px;font-size:16px}.told,.picks,.wholist{gap:7px}.picks button{min-height:50px;font-size:16px}.wholist button{min-height:48px;font-size:16px}.slot,.slot .head{width:36px;height:36px}.who2 .head{width:46px;height:46px}.unveil .verdict h1{font-size:25px}.whose .head{width:42px;height:42px}}
 @media (max-height:600px){.tiles{grid-auto-rows:minmax(54px,1fr);gap:8px}.tiles.many3{grid-auto-rows:minmax(44px,1fr)}.near{font-size:22px}.faces button{flex-basis:46px}.faces .head{width:30px;height:30px}.faces small{font-size:11px}.threeform textarea{font-size:16px;line-height:1.3}.threeform{gap:7px}.plate2.big{min-height:104px}.plate2.big b{font-size:28px}}
+/* ---- the big button ---- */
+.ask0{gap:12px}
+.asked{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:84px}
+.asked .ask{margin:0;text-align:start}
+.cone{width:62px;height:93px;flex:none;overflow:visible}
+[data-ground=ink] .asked .ask{color:var(--sun)}
+.clues{display:grid;gap:8px}
+.clues li{padding:9px 14px 10px;border:var(--edge);border-radius:16px;background:#fff;color:var(--ink);font-weight:600;line-height:1.45}
+.clues .new{background:var(--sky);animation:unshut .28s}
+.clues.old{gap:6px}.clues.old li{padding:5px 12px 6px;font-size:15px}
+.riddle{font:min(8.2vw,34px)/1.45 var(--display);text-wrap:pretty}
+.riddle span{position:relative;display:inline-block}
+.riddle i{visibility:hidden;font-style:normal}
+.riddle b{position:absolute;top:0;inset-inline-start:0;font-weight:400;white-space:nowrap}
+.worth3{flex:none;padding:4px 16px;border:3px solid #fff;border-radius:14px;background:var(--sun);color:var(--ink);font:26px/1.4 var(--display)}
+.firstletter{align-self:center;padding:2px 20px 4px;border:3px solid var(--sun);border-radius:16px;font-weight:600}
+.firstletter b{margin-inline-start:6px;font:34px/1.2 var(--display);color:var(--sun)}
+.hush{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;font-size:15px;font-weight:600}
+.hush span{display:flex;align-items:center;gap:4px}
+.hush .head{width:30px;height:30px}
+.press{justify-items:center;gap:10px}
+.buzz{width:min(60vw,31vh);height:min(60vw,31vh);margin-bottom:14px;padding:0;border:6px solid var(--ink);border-radius:50%;background:#d8232a;color:#fff;box-shadow:0 14px 0 var(--ink);font:min(15vw,60px)/1 var(--display);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.buzz span,.buzz small{display:block}.buzz small{margin-top:.18em;font-size:.55em;color:var(--sun)}
+.buzz:active:enabled,.buzz.down{transform:translateY(11px);box-shadow:0 3px 0 var(--ink)}
+.buzz:disabled{background:#e4e9f0;color:var(--soft);font-size:min(8vw,32px);cursor:default}
+[data-ground=ink] .buzz{border-color:#fff;box-shadow:0 14px 0 #7d1015}
+[data-ground=ink] .buzz:disabled{box-shadow:0 14px 0 #4a5a73}
+[data-ground=ink] .buzz:active:enabled,[data-ground=ink] .buzz.down{box-shadow:0 3px 0 #7d1015}
+.bare .press{flex:1;align-content:center}
+.bare .buzz{width:min(82vw,54vh,420px);height:min(82vw,54vh,420px);font-size:min(22vw,96px)}
+.bare .buzz:disabled{font-size:min(10vw,44px)}
+.look{font:27px/1.25 var(--display);text-align:center}
+.tip.big{font-size:19px;margin:auto 0}
+.count{display:block;margin:4px auto 8px;font:min(38vw,150px)/1 var(--display);color:var(--sun)}
+.beat{animation:beat .5s}
+@keyframes beat{0%{transform:scale(1.35)}}
+.photo{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-weight:600}
+.photo .head{width:40px;height:40px}
+.stopped .stage.idle{margin:auto 0}
+.told0{gap:12px}
+.told0 .gains{font-size:18px}.gains small{margin-inline-start:4px;font:600 14px/1.2 var(--body)}
+.objection{display:grid;gap:8px}
+.tally0{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;padding:8px 12px;border:var(--edge);border-radius:16px;background:#fff;color:var(--ink)}
+.tally0 li{display:flex;align-items:center;gap:4px}
+.tally0 .me{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.tally0 .head{width:28px;height:28px}
+.tally0 b{font:22px/1 var(--display)}
+@media (max-height:720px){.ask0,.told0{gap:8px}.asked{min-height:66px}.cone{width:46px;height:69px}.clues{gap:6px}.clues li{padding:5px 12px 6px;font-size:15px}.riddle{font-size:min(7.4vw,28px)}.clues.old li{font-size:14px;padding:3px 10px 4px}.look{font-size:23px}.buzz{margin-bottom:12px}}
+@media (max-height:600px){.asked .ask{font-size:24px}.asked{min-height:54px}.cone{width:38px;height:57px}.clues li{font-size:14px;line-height:1.35;padding:3px 10px 4px}.told0 .clues{display:none}}
+@media (max-height:520px){.ask0{gap:5px}.asked{min-height:44px}.cone{width:30px;height:45px}.clues{gap:4px}.clues li{line-height:1.25;padding:2px 9px;border-width:2px;border-radius:11px}.hush{font-size:13px}.hush .head{width:22px;height:22px}.press{padding-top:4px}.press .tip{font-size:13px}}
 @media (max-height:720px){.hunt,.caught{gap:9px}.secret{padding:6px 10px 9px}.secret strong{font-size:34px}.secret .num{font-size:54px}.rule strong{font-size:23px}.rule .example{margin-top:5px;padding-top:5px;font-size:15px}.ten button{min-height:46px;font-size:24px}.ten{gap:6px}.suggest strong{font-size:24px}.hints b{font-size:16px}.hints .head{width:28px;height:28px}.hints{gap:6px}.slips .head{width:40px;height:40px}.slips button{flex-basis:70px}.tip.turn{font-size:21px;margin-top:10px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}.rain{display:none}}

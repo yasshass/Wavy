@@ -337,15 +337,28 @@ export class Table {
     this.advanceIfReady();
   }
 
+  /** When the game wants to be woken, if a second more or less matters to it. */
+  get alarm() { return this.game?.wakeAt ?? null; }
+
+  /** The server calls this at the time of the alarm. Returns true when it was time. */
+  ring() {
+    const { alarm } = this;
+    if (alarm === null || this.now() < alarm) return false;
+    this.game.wake();
+    this.advanceIfReady();
+    return true;
+  }
+
   /** Called every second. Returns true when something changed. */
   tick() {
     const step = this.step;
     const host = this.hostId;
+    const rang = this.ring();
     if (this.deadline && this.now() > this.deadline + GRACE_MS) this.skip();
     const h = this.players.get(this.hostId);
     if (h && !h.connected && this.now() - h.lastSeen > HOST_TIMEOUT_MS
         && this.present().some((p) => p.connected)) this.passHost();
-    return step !== this.step || host !== this.hostId;
+    return rang || step !== this.step || host !== this.hostId;
   }
 
   // ---------- what may be seen ----------

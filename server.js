@@ -24,6 +24,7 @@ const EMPTY_TABLE_MS = 30 * 60_000;
 // one that slept has an old copy. They retry every 5 seconds at most: wait a bit longer
 // than that, so that the newest copy wins.
 const GATHER_MS = 6000;
+const TRIP_MS = 2500; // between two measures of a connection
 const TV_BROWSER = /SMART-?TV|Web0S|WebOS\.TV|NetCast|HbbTV|BRAVIA|GoogleTV|Android ?TV|\bAFT[A-Z]|VIDAA|Viera|CrKey|Tizen[^)]*TV/i;
 
 /** Loads every public file once; nothing outside this map can be served. */
@@ -120,7 +121,30 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
     table.unsaved = true;
     for (const [id, ws] of table.sockets) send(ws, table.view(id));
     for (const ws of table.screens.values()) showTv(ws);
+    setAlarm(table);
   };
+
+  /** Some games cannot wait for the next second. */
+  function setAlarm(table) {
+    clearTimeout(table.bell);
+    const { alarm } = table;
+    if (alarm === null) return;
+    for (const ws of table.sockets.values()) timeTrip(ws);
+    table.bell = setTimeout(() => { if (table.ring()) broadcast(table); else setAlarm(table); }, Math.max(0, alarm - Date.now()));
+    table.bell.unref();
+  }
+
+  /** How long a message takes to come from each phone, so that a slow connection costs nobody the buzzer. */
+  function timeTrip(ws) {
+    if (Date.now() - ws.timed < TRIP_MS) return;
+    ws.timed = Date.now();
+    ws.ping(String(performance.now()));
+  }
+  function trip(ws, sentAt) {
+    if (!(sentAt > 0)) return;
+    ws.trips = [(performance.now() - sentAt) / 2, ...ws.trips].slice(0, 5);
+  }
+  const lagOf = (ws) => [...ws.trips].sort((a, b) => a - b)[Math.floor(ws.trips.length / 2)] ?? 0;
 
   /** Gives every phone a fresh sealed copy of the table. */
   function handOut(table) {
@@ -304,7 +328,7 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
         break;
       }
       case 'clue': if (m.step === table.step) table.act(id, m); break;
-      case 'play': if (m.step !== table.step) return; table.act(id, m); break;
+      case 'play': if (m.step !== table.step) return; table.act(id, { ...m, lag: lagOf(ws) }); break;
       case 'swap': table.act(id, m); break;
       case 'head': table.setHead(id, m.head); break;
       case 'own': table.addOwn(id, m.a, m.b, m.game); break;
@@ -349,7 +373,9 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
     ws.origin = originOf(req);
     ws.alive = true;
     ws.budget = 40;
-    ws.on('pong', () => { ws.alive = true; });
+    ws.timed = 0;
+    ws.trips = [];
+    ws.on('pong', (data) => { ws.alive = true; trip(ws, Number(data)); });
     ws.on('error', () => {});
     ws.on('close', () => {
       if (ws.tv) dropTv(ws); else detach(ws);
@@ -373,6 +399,7 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
       if (table.unsaved) handOut(table);
       if (!table.sockets.size && Date.now() - table.touched > EMPTY_TABLE_MS) {
         tables.delete(table.code);
+        clearTimeout(table.bell);
         for (const tv of [...table.screens.values()]) { tv.table = null; waitTv(tv); }
       }
     }

@@ -24,7 +24,10 @@ export function h(spec, ...rest) {
  *  breaks the joins between letters, so those words use the phone's own font. */
 const RARE = /[\u0671-\u067d\u067f-\u0685\u0687-\u06a3\u06a5-\u06d3]/;
 export function said(spec, text) {
-  return h(`${spec}${RARE.test(text) ? '.native' : ''}`, { dir: 'auto' }, text);
+  // A sentence that starts with a name is written in the direction of the sentence, not of the name.
+  const around = String(text).replace(/\u2068[^\u2069]*\u2069/g, '');
+  const dir = around === String(text) || !/[A-Za-z\u0590-\u06ff]/.test(around) ? 'auto' : /^[^A-Za-z]*[\u0590-\u06ff]/.test(around) ? 'rtl' : 'ltr';
+  return h(`${spec}${RARE.test(text) ? '.native' : ''}`, { dir }, text);
 }
 
 /** A drawing from art.js: never anything a player typed. */
@@ -40,3 +43,18 @@ export const plus = (n) => h('bdi.num', { dir: 'ltr' }, n > 0 ? `+${n}` : String
 
 /** A text that exists in both scripts, as { ar, lt }. */
 export const word = (w) => w[getLang()];
+
+/** A place whose content follows the news, and only changes when it has to. */
+export function lively(spec, what, draw) {
+  const el = h(spec);
+  let last;
+  const update = () => {
+    const now = JSON.stringify([what(), getLang()]);
+    if (now === last) return;
+    last = now;
+    el.replaceChildren(...[draw()].flat().filter(Boolean));
+    el.hidden = !el.childNodes.length;
+  };
+  update();
+  return { el, update };
+}

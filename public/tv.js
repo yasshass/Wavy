@@ -75,7 +75,7 @@
   };
 
   // The other games have their own files, with their own words.
-  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.eveningOnTv].forEach(function (more) {
+  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.eveningOnTv].forEach(function (more) {
     for (var k in more.texts) T[k] = more.texts[k];
     for (k in more.says) SAYS[k] = more.says[k];
   });
@@ -205,6 +205,9 @@
       if (what === 'found') { tone(784, 784, 0.12, 0.25, 'triangle'); tone(1175, 1175, 0.22, 0.25, 'triangle', 0.1); }
       if (what === 'cat') { tone(620, 980, 0.16, 0.2, 'triangle'); tone(980, 480, 0.42, 0.2, 'triangle', 0.16); }
       if (what === 'horn') { tone(311, 294, 0.28, 0.3, 'sawtooth'); tone(311, 233, 0.6, 0.3, 'sawtooth', 0.34); }
+      if (what === 'buzz') { tone(740, 740, 0.1, 0.3, 'square'); tone(1109, 1109, 0.4, 0.3, 'square', 0.1); }
+      if (what === 'key') tone(1900, 1300, 0.02, 0.07, 'square');
+      if (what === 'puff') tone(520, 90, 0.3, 0.18, 'triangle');
       if (what === 'over') [0, 0.25, 0.5].forEach(function (at) { tone(660, 330, 0.22, 0.45, 'triangle', at); });
       if (what === 'yes') [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.28, 0.25, 'triangle', i * 0.09); });
       if (what === 'win') [392, 523, 659, 523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.34, 0.28, 'triangle', i * 0.14); });
@@ -696,7 +699,7 @@
   };
   var turns = window.turnsOnTv(tools);
   var evenings = window.eveningOnTv(tools);
-  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, window.exceptOnTv(tools).screens, evenings.screens].forEach(function (more) {
+  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, window.exceptOnTv(tools).screens, window.buzzOnTv(tools).screens, evenings.screens].forEach(function (more) {
     for (var name in more) SCREENS[name] = more[name];
   });
 

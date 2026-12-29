@@ -60,6 +60,8 @@
     fisa3: '<path d="M22 9q-6-4 0-9M34 8q-6-5 0-10M46 9q-6-4 0-9" fill="none" ' + line + '/><path d="M12 25Q32 6 52 25Z" fill="#ffe08a" ' + line + '/><path d="M9 25H55L51 37H13Z" fill="#b9c8d8" ' + line + '/><path d="M13 37H51Q60 60 32 61 4 60 13 37Z" fill="#8ea4ba" ' + line + '/><circle cx="32" cy="49" r="7" fill="#fff" ' + line + '/>',
     mamnou3: '<path d="M22 40L27 58H15L11 38" fill="#ffc21a" ' + line + '/><path d="M6 24H20L46 8V54L20 40H6Z" fill="#d8232a" ' + line + '/><path d="M53 22q6 9 0 18M59 15q11 16 0 32" fill="none" ' + line + '/>',
     wraya: '<rect x="13" y="3" width="38" height="58" rx="9" fill="#fff" ' + line + '/><path d="M23 26q0-10 9-10t9 9q0 6-9 10v4" fill="none" stroke="#d0186a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="49" r="4" fill="#d0186a"/>',
+    mokh: '<path d="M17 31L32 61 47 31Z" fill="#e8a55c" ' + line + '/><path d="M10 27Q7 3 32 3T54 27Q55 34 49 33V40Q46 45 43 40V34Q37 38 33 34V44Q29 49 25 44V33Q10 36 10 27Z" fill="#ff8fb8" ' + line + '/><path d="M22 16h.1M40 16h.1M27 23q5 5 10 0" fill="none" stroke="#0b1b33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    chanchina: '<path d="M4 50Q10 20 28 9 32 2 36 9 54 20 60 50Z" fill="#e8a55c" ' + line + '/><path d="M12 33H52M8 42H56" fill="none" stroke="#d0186a" stroke-width="4"/><path d="M22 22q0-9 10-9t10 9q0 6-9 9v3M33 45v.1" fill="none" stroke="#0b1b33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 52H62Q58 62 32 62T2 52Z" fill="#fff" ' + line + '/>',
     mathal: '<rect x="3" y="8" width="24" height="20" rx="6" fill="#fff" ' + line + '/><rect x="33" y="8" width="28" height="20" rx="6" fill="#ffc21a" ' + line + '/><rect x="3" y="36" width="34" height="20" rx="6" fill="#ff7a2f" ' + line + '/><rect x="43" y="36" width="18" height="20" rx="6" fill="#fff" ' + line + '/>'
   };
 
@@ -83,7 +85,19 @@
   // How many pieces of each drawing make the body: without the rest, it is somebody seen from behind.
   var bodies = [2, 4, 6, 7, 2, 3, 1, 4, 3, 2, 3, 3];
 
+  // An ice cream in August, for the game where the value melts. Its number is written on it.
+  var cone = '<ellipse class="pool" cx="100" cy="330" rx="100" ry="17" fill="#ff8fb8" ' + line + '/><path d="M48 158L100 322 152 158Z" fill="#e8a55c" ' + line + '/><path d="M66 180l58 74M134 180l-58 74" stroke="#a8641c" stroke-width="6"/>'
+    + '<path class="ice" d="M26 136Q18 50 100 46 182 50 174 136 178 166 160 164 158 206 146 206 134 206 136 170 116 178 108 170 106 242 94 242 82 242 86 170 66 178 58 166 24 170 26 136Z" fill="#ff8fb8" ' + line + '/>'
+    + '<text x="100" y="146" text-anchor="middle" font-family="Lalezar" font-size="92" fill="#fff" stroke="#0b1b33" stroke-width="14" stroke-linejoin="round" paint-order="stroke"></text>';
+
   window.ART = {
+    cone: function (cls) { return svg('-6 36 212 318', 'cone ' + (cls || ''), '', cone); },
+    /** part: what is left of the ice cream, from 1 to 0. */
+    melt: function (el, part) {
+      var left = 0.4 + 0.6 * Math.max(0, Math.min(1, part)), pool = 1.05 - part;
+      el.querySelector('.ice').setAttribute('transform', 'translate(100 160) scale(' + left.toFixed(3) + ') translate(-100 -160)');
+      el.querySelector('.pool').setAttribute('transform', 'translate(100 330) scale(' + Math.max(0.05, Math.min(1, pool)).toFixed(3) + ') translate(-100 -330)');
+    },
     behind: function (i) { return heads[i].art.split(/(?=<)/).slice(0, bodies[i]).join(''); },
     brow: function (i) { return flat[heads[i].key] || 0; },
     sign: function (key, cls) { return svg('-2 -8 124 126', 'sign ' + (cls || ''), '', signs[key]); },

@@ -1,6 +1,6 @@
 # يزي بلا لعب! · Yezzi bla l3eb!
 
-Party games in Tunisian dialect, for 3 to 12 players. Everyone plays on their own phone, in the browser, with nothing to install. If there is a TV in the room, it joins in.
+Party games in Tunisian dialect, for 3 to 12 players (two of the games also work with 2). Everyone plays on their own phone, in the browser, with nothing to install. If there is a TV in the room, it joins in.
 
 | Game | Players | In one line |
 | --- | --- | --- |
@@ -13,12 +13,14 @@ Party games in Tunisian dialect, for 3 to 12 players. Everyone plays on their ow
 | أوصف عكي الحاجة · Awsef 3aki el 7aja | 3+ | Everybody describes their own, and one player has to find what it is |
 | من 1 لـ10 · Men 1 l 10 | 3+ | Everybody knows the number but you: guess it from their tastes |
 | شنوّة السيستام؟ · Chnowwa essistam? | 3+ | All the answers follow one secret rule: which one? |
+| سخّن مخّك · Sa55en mo55ek | 2+ | A thing talks about itself while its points melt: press first and say what it is |
+| تشنشينة · Chanchina | 2+ | A riddle writes itself letter by letter: press before it ends |
 | قاموس جدّتي · 9amous jaddti | 3+ | Invent a meaning for a word from grandmother's days, then find the true one |
 | كيما الناس الكل · Kima ennes elkoll | 3+ | Do not write what you like, write what everybody is going to write |
 | شكون قالها؟ · Chkoun 9alha? | 4+ | Everybody answers the same question: who wrote what? |
 | زوز كذبات وصحيحة · Zouz kethbet w s7i7a | 3+ | Three things about yourself, and only one is true |
 
-The last four are small games, of about 5 to 10 minutes.
+The last six are small games, of about 5 to 10 minutes.
 
 The host picks one game in the lobby, or composes a whole soirée out of several. Either can be stopped at any time.
 
@@ -98,6 +100,17 @@ In each turn one player is the seeker. A secret appears on every phone but their
 
 The host chooses the number of turns for each player and the time of a turn. **With a TV**, the secret stands behind the back of the seeker, as big as the screen: the thing with its big eyes, the number on its balcony, or the rule with a counter of mistakes. It appears there only after the seeker has said they have turned around. **Without one**, it is on the phones, and so are the counters.
 
+## The big button
+
+The question comes out for everybody at the same moment. Whoever knows presses the big red button: everything stops, and there are 5 seconds to say the answer out loud. Only then does the answer appear, on that player's phone alone, and they say whether they were right. When more than half of the others disagree, the points are not counted. A wrong answer costs nothing, but that player is silent until the next question, and the question goes on for the others.
+
+- **سخّن مخّك.** A place, a dish, an animal or somebody famous talks about itself in four sentences, from the hardest to the easiest. The question is worth 100 points at the start and melts down to 10, like an ice cream in August.
+- **تشنشينة.** A riddle writes itself letter by letter. The answer is worth 3 points before the end of the riddle, 2 after it, and 1 once the first letter of the answer is shown.
+
+**Who was first?** The server allows for the time that each phone takes to reach it (a quarter of a second at most), and waits a moment for the slower ones before it decides. When two players were very close, everybody sees by how much.
+
+The host chooses 3 to 16 questions, slow or fast. **With a TV**, the question is on the screen and the phone is only the button, with the ice cream, the candles and the face of whoever pressed as big as the room. Those who would rather read on their phone can. **Without one**, the question is on every phone above the button.
+
 ## The small games: write, then vote
 
 They all go the same way: everybody writes at the same time, everybody votes at the same time, then what was written is unveiled one by one. When the time is up, what has been typed so far is sent by itself.
@@ -113,7 +126,7 @@ The host chooses the number of rounds (not in the last one, where everybody has 
 
 ## The players' own cards
 
-In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule.
+In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions, riddles, and things that talk about themselves. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule. The author of a question for the big button keeps quiet while the others look for the answer, and gets a small present when somebody finds it.
 
 ## The TV
 
@@ -121,7 +134,7 @@ Open the address of the game in the TV's browser. If it shows the phone page, ad
 
 `/tv/test` tells whether a TV is able to play. The TV page is written for browsers as old as Chrome 38, so its files must stay plain: `npm test` checks that.
 
-The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
+The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled, nor the answer to a question before it has been told. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
 
 ## Put it online (Render, free)
 
@@ -149,9 +162,9 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
 - **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js` and `public/tv-soiree.js`. All in both scripts.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js`, `public/tv-buzz.js` and `public/tv-soiree.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
-- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
+- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the games of the big button share is in `games/buzz.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
 - **The soirée:** `soiree/`. The menu and its suggestions are in `menu.js`, the chef's cards in `cards.js`, the points in `points.js`, and the order of an evening in `evening.js`.
 - **Tests:** `npm test`.
 

@@ -13,9 +13,9 @@ const base = `http://127.0.0.1:${port}`;
 test.after(() => { for (const c of wss.clients) c.terminate(); http.close(); });
 
 class Phone {
-  constructor(n) { this.sid = `sid-number-000000${n}`; this.name = `P${n}`; this.log = []; this.waiting = []; }
+  constructor(n, at = port) { this.at = at; this.sid = `sid-number-000000${n}`; this.name = `P${n}`; this.log = []; this.waiting = []; }
   async open() {
-    this.ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+    this.ws = new WebSocket(`ws://127.0.0.1:${this.at}/ws`);
     this.ws.on('message', (d) => {
       const m = JSON.parse(d);
       if (m.t === 'state') this.state = m;
@@ -28,7 +28,7 @@ class Phone {
   send(m) { this.ws.send(JSON.stringify({ sid: this.sid, name: this.name, ...m })); }
   until(ok) {
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`timeout: ${ok}`)), 3000);
+      const timer = setTimeout(() => reject(new Error(`timeout: ${ok}`)), 6000);
       const check = (m) => ok(m) && (clearTimeout(timer), resolve(m), true);
       if (!this.log.some(check)) this.waiting.push(check);
     });
@@ -183,4 +183,34 @@ test('after a restart the phones bring the table back, the newest copy wins', as
   const a3 = await new Phone(21).open();
   a3.send({ t: 'restore', code, save: older });
   await a3.until((m) => m.phase === 'clue');
+});
+
+test('in the games of the big button, everything comes to the phones on time', async () => {
+  // This server never looks at its tables by itself: only their alarms can wake it.
+  const own = createGameServer({ tickMs: 3600_000, gatherMs: 300, seal: createSeal('test key') });
+  own.http.listen(0);
+  await once(own.http, 'listening');
+  test.after(() => { for (const c of own.wss.clients) c.terminate(); own.http.close(); });
+  const [a, b, c] = await Promise.all([1, 2, 3].map((n) => new Phone(n, own.http.address().port).open()));
+  a.send({ t: 'create' });
+  const { code } = await a.until((m) => m.t === 'state');
+  for (const p of [b, c]) p.send({ t: 'join', code });
+  await a.until((m) => m.players?.length === 3);
+  a.send({ t: 'pick', game: 'chanchina' });
+  await a.until((m) => m.pick === 'chanchina');
+  a.send({ t: 'start' });
+  await a.until((m) => m.phase === 'hands');
+  const ready = Date.now();
+  await Promise.all([a, b, c].map((p) => p.until((m) => m.phase === 'ask')));
+  assert.ok(Math.abs(Date.now() - ready - 3500) < 250, `fingers ready for ${Date.now() - ready} ms`);
+  const { step } = a.state;
+  const pressed = Date.now();
+  b.send({ t: 'play', step, do: 'buzz' });
+  c.send({ t: 'play', step, do: 'buzz' });
+  await Promise.all([a, b, c].map((p) => p.until((m) => m.phase === 'say')));
+  assert.ok(Date.now() - pressed < 500, `stopped after ${Date.now() - pressed} ms`);
+  assert.deepEqual([a.state.buzzer, a.state.photo?.id], [b.state.you, c.state.you]);
+  b.send({ t: 'play', step: b.state.step, do: 'said' });
+  await Promise.all([a, b].map((p) => p.until((m) => m.phase === 'check')));
+  assert.ok(b.state.answer?.ar && !('answer' in a.state));
 });

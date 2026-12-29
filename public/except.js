@@ -1,7 +1,7 @@
 // The phone screens of the games where everybody knows except one: turn your back, search, and
 // the secret comes out. The phone of the seeker never has the secret before that: see games/except.js.
 import { t, isolate, getLang } from './i18n.js';
-import { h, said, headOf, plus, word } from './ui.js';
+import { h, said, headOf, plus, word, lively } from './ui.js';
 
 const PHASES = ['back', 'hunt', 'caught'];
 
@@ -20,21 +20,6 @@ export function exceptScreens(app) {
   }, 150);
 
   // ---------- pieces ----------
-
-  /** A place whose content follows the news, and only changes when it has to. */
-  function lively(spec, what, draw) {
-    const el = h(spec);
-    let last;
-    const update = () => {
-      const now = JSON.stringify([what(), getLang()]);
-      if (now === last) return;
-      last = now;
-      el.replaceChildren(...[draw()].flat().filter(Boolean));
-      el.hidden = !el.childNodes.length;
-    };
-    update();
-    return { el, update };
-  }
 
   /** What the others have said so far, and who is still thinking. */
   function hints({ waiting = false } = {}) {
@@ -165,7 +150,7 @@ export function exceptScreens(app) {
       : h('div.wordcard.secret', h('p', t('thingIs')), said('strong', word(s.secret)));
     const quiet = said('p.tip', t('dontTell', { name: nameOf(s.seeker) }));
     if (!can) {
-      return { el: [head, quiet, news.el, h('p.note', t('kept')), list.el], updates: [news, list] };
+      return { el: [head, quiet, news.el, h('p.note', t('hintSent')), list.el], updates: [news, list] };
     }
     const input = box('hint', {
       maxlength: String(s.max), placeholder: t(`${s.pick}Ex`), 'aria-label': t(`${s.pick}Say`),

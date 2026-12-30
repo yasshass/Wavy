@@ -361,6 +361,33 @@ test('wraya: "he" and "she" agree with the verb, and nobody gets the card they w
   assert.equal(room.phase, 'final');
 });
 
+test('wraya: no action comes back before all of them have been out, also after a restart', () => {
+  const { room } = begin('wraya', 4, { rounds: 3 });
+  const seen = [];
+  for (let k = 0; seen.length < DOES.length; k++) {
+    if (room.phase === 'ready') go(room); else play(room, mates(room)[0], { do: 'pass' });
+    seen.push(room.game.does);
+    if (k % 9 === 8) {
+      timeUp(room);
+      while (room.phase !== 'ready') room.next();
+    }
+  }
+  assert.equal(new Set(seen).size, DOES.length);
+
+  const other = begin('wraya', 4).room;
+  go(other);
+  const again = Table.load(structuredClone(other.save()), { now: () => clock });
+  assert.equal(again.game.todo.length, DOES.length - 1);
+  assert.deepEqual(again.game.todo, other.game.todo);
+  // A table that was saved before this rule existed.
+  const old = structuredClone(other.save());
+  const without = (x) => { if (x && typeof x === 'object') { delete x.todo; Object.values(x).forEach(without); } };
+  without(old);
+  const older = Table.load(old, { now: () => clock });
+  older.game.deal();
+  assert.ok(DOES[older.game.does]);
+});
+
 test('mathal: the words light up for everybody, the finder and the performer score', () => {
   const { room } = begin('mathal', 3, {}, { tv: true });
   go(room);

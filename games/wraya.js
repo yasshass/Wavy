@@ -33,11 +33,12 @@ export class Wraya extends Turns {
     return { w: same(a), d: same(b) };
   }
 
-  static kept = [...super.kept, 'does', 'got'];
+  static kept = [...super.kept, 'does', 'todo', 'got'];
 
   constructor(table) {
     super(table);
     this.does = 0;
+    this.todo = []; // the actions that have not come out yet
     this.got = [false, false];
   }
 
@@ -49,7 +50,8 @@ export class Wraya extends Turns {
   deal() {
     super.deal();
     this.got = [false, false];
-    this.does = Math.floor(this.table.rng() * DOES.length);
+    if (!this.todo.length) this.todo = this.table.shuffle(DOES.map((_, i) => i));
+    this.does = this.todo.pop();
   }
 
   /** Without a TV, the player needs a moment to bring the phone to their forehead. */

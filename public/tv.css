@@ -345,3 +345,67 @@ div.entry{width:522px}
 .totals span{display:inline-block}
 .totals .head{display:inline-block;vertical-align:middle}
 .totals b{display:inline-block;vertical-align:middle;margin:0 6px;font-family:Lalezar,sans-serif;line-height:1.2}
+
+/* ---- the dares ---- */
+#stage.plum{background:#6b2355;color:#fff}
+#stage.town{background:#16264a;color:#fff}
+.bowed .head{-webkit-transform:rotate(180deg);transform:rotate(180deg)}
+.watchers{font-size:0;white-space:nowrap}
+.watchers b{font-size:30px;margin:0 10px;vertical-align:middle}
+.watchers .head{display:inline-block;vertical-align:middle;margin:0 5px}
+.three{font-size:440px;line-height:460px;color:#ffc21a}
+.three span{display:inline-block}
+.scan .pupils{-webkit-animation:scan 1.5s ease-in-out infinite;animation:scan 1.5s ease-in-out infinite}
+@-webkit-keyframes scan{0%,12%,100%{-webkit-transform:translateX(-34px)}45%,62%{-webkit-transform:translateX(34px)}}
+@keyframes scan{0%,12%,100%{transform:translateX(-34px)}45%,62%{transform:translateX(34px)}}
+.bolt{-webkit-animation:bolt .16s linear 9;animation:bolt .16s linear 9}
+@-webkit-keyframes bolt{0%{opacity:0}50%{opacity:1}}
+@keyframes bolt{0%{opacity:0}50%{opacity:1}}
+.pairs p{line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pairs .small{display:inline-block;width:270px;margin:0 4px}
+.standing{padding:10px 16px}
+.standing .row{margin-top:8px}
+.standing .head{display:inline-block;margin:0 3px}
+.pocketbar{padding-top:8px;background:#ffc21a;color:#0b1b33;border-top:5px solid #0b1b33;font-size:0;white-space:nowrap}
+.pocketbar b{display:inline-block;vertical-align:middle;margin:0 18px;font-size:36px;line-height:66px}
+.pocketbar span{display:inline-block;vertical-align:middle}
+.pocketbar .head{margin:0 auto}
+.alert{color:#0b1b33}
+.alert .words{position:absolute;left:204px;right:24px;top:0;height:200px;display:flex;align-items:center;justify-content:center;text-align:center}
+.shaking{-webkit-animation:honk .22s 8;animation:honk .22s 8}
+.idlecat{-webkit-transform-origin:50% 100%;transform-origin:50% 100%;-webkit-animation:wobble 3.4s ease-in-out infinite alternate;animation:wobble 3.4s ease-in-out infinite alternate}
+.rise{-webkit-animation:rise .5s ease-out both;animation:rise .5s ease-out both}
+@-webkit-keyframes rise{from{-webkit-transform:translateY(420px)}to{-webkit-transform:none}}
+@keyframes rise{from{transform:translateY(420px)}to{transform:none}}
+.walk{-webkit-animation:walk 4.2s linear both;animation:walk 4.2s linear both}
+@-webkit-keyframes walk{from{-webkit-transform:translateX(-200px)}to{-webkit-transform:translateX(1290px)}}
+@keyframes walk{from{transform:translateX(-200px)}to{transform:translateX(1290px)}}
+.walk.back{-webkit-animation-name:walkback;animation-name:walkback}
+@-webkit-keyframes walkback{from{-webkit-transform:translateX(1290px) scaleX(-1)}to{-webkit-transform:translateX(-200px) scaleX(-1)}}
+@keyframes walkback{from{transform:translateX(1290px) scaleX(-1)}to{transform:translateX(-200px) scaleX(-1)}}
+.star{-webkit-animation:star 1.5s ease-in both;animation:star 1.5s ease-in both}
+@-webkit-keyframes star{from{-webkit-transform:translate(1240px,-60px) scaleX(-1)}to{-webkit-transform:translate(300px,560px) scaleX(-1)}}
+@keyframes star{from{transform:translate(1240px,-60px) scaleX(-1)}to{transform:translate(300px,560px) scaleX(-1)}}
+.star.left{-webkit-animation-name:starleft;animation-name:starleft}
+@-webkit-keyframes starleft{from{-webkit-transform:translate(-220px,-60px)}to{-webkit-transform:translate(760px,560px)}}
+@keyframes starleft{from{transform:translate(-220px,-60px)}to{transform:translate(760px,560px)}}
+.dark{background:#000}
+.rolling{-webkit-animation:rolling 2.9s linear both;animation:rolling 2.9s linear both}
+@-webkit-keyframes rolling{from{-webkit-transform:translateX(-280px) rotate(0)}to{-webkit-transform:translateX(1300px) rotate(1080deg)}}
+@keyframes rolling{from{transform:translateX(-280px) rotate(0)}to{transform:translateX(1300px) rotate(1080deg)}}
+.asker{white-space:nowrap;font-size:30px}
+.asker .head{display:inline-block;vertical-align:middle;margin:0 12px}
+.optionbox{overflow:hidden}
+.optionbox b{border:4px solid #0b1b33;border-radius:36px;text-align:center;font-size:42px;line-height:58px}
+.optionbox p{position:absolute;left:92px;right:18px;top:0;height:108px;display:flex;align-items:center;line-height:1.3}
+.optionbox .n0{background:#ffc21a}.optionbox .n1{background:#cfeefb}.optionbox .n2{background:#ff7a2f}
+.knowing{font-size:0}
+.inrow{position:relative;display:inline-block;margin:6px 5px 0}
+.payer b{position:absolute;right:20px;top:20px;font-size:64px;color:#d8232a}
+.coin{z-index:2;-webkit-animation:coin 1.4s ease-in both;animation:coin 1.4s ease-in both}
+@-webkit-keyframes coin{0%{-webkit-transform:none}45%{-webkit-transform:translate(-120px,-260px) rotate(300deg)}100%{-webkit-transform:translate(-330px,-190px) rotate(720deg) scale(.4);opacity:.3}}
+@keyframes coin{0%{transform:none}45%{transform:translate(-120px,-260px) rotate(300deg)}100%{transform:translate(-330px,-190px) rotate(720deg) scale(.4);opacity:.3}}
+.dish2 b{position:absolute;left:0;right:0;bottom:12px;font-size:50px}
+.sweet2{background:#ffd3e4}.hot2{background:#ffcf9f}
+.stamp2{color:#0b1b33;background:#ffc21a;border:7px solid #0b1b33;border-radius:30px}
+.no2{background:#cfeefb}

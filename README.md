@@ -15,12 +15,16 @@ Party games in Tunisian dialect, for 3 to 12 players (two of the games also work
 | شنوّة السيستام؟ · Chnowwa essistam? | 3+ | All the answers follow one secret rule: which one? |
 | سخّن مخّك · Sa55en mo55ek | 2+ | A thing talks about itself while its points melt: press first and say what it is |
 | تشنشينة · Chanchina | 2+ | A riddle writes itself letter by letter: press before it ends |
+| عينك في عيني · 3inek fi 3ini | 3+ | Heads down, then up: two people who look at each other are out |
+| غمزة · 8amza | 4+ | One thief robs everybody with a wink. Who is it? |
+| سرّ بنقطة · Serr b no9ta | 3+ | The answer is you, but the question is hidden, and it costs a point |
+| حلوة وحارّة · 7elwa w 7arra | 3+ | One sweet sentence and one spicy one, face to face |
 | قاموس جدّتي · 9amous jaddti | 3+ | Invent a meaning for a word from grandmother's days, then find the true one |
 | كيما الناس الكل · Kima ennes elkoll | 3+ | Do not write what you like, write what everybody is going to write |
 | شكون قالها؟ · Chkoun 9alha? | 4+ | Everybody answers the same question: who wrote what? |
 | زوز كذبات وصحيحة · Zouz kethbet w s7i7a | 3+ | Three things about yourself, and only one is true |
 
-The last six are small games, of about 5 to 10 minutes.
+The last ten are small games, of about 5 to 10 minutes.
 
 The host picks one game in the lobby, or composes a whole soirée out of several. Either can be stopped at any time.
 
@@ -111,6 +115,17 @@ The question comes out for everybody at the same moment. Whoever knows presses t
 
 The host chooses 3 to 16 questions, slow or fast. **With a TV**, the question is on the screen and the phone is only the button, with the ice cream, the candles and the face of whoever pressed as big as the room. Those who would rather read on their phone can. **Without one**, the question is on every phone above the button.
 
+## The dares
+
+These four are played in the room, face to face. The phones only keep the secrets and the score.
+
+- **عينك في عيني.** Heads down, everybody secretly picks somebody on their phone. Three, two, one, heads up, and everybody looks at the one they picked. Two people who look at each other are out, and each of the others gets 1 point. Those who are out stand guard: they bet on who will be caught next, for 2 points. The last one or two get 3 more.
+- **غمزة.** Everybody gets a card, which shows itself only while a finger is on it. One player is the thief, and robs the others with a wink. Whoever is robbed says so on their phone, and the news comes out a few seconds later. The thief gets 1 point for each robbery and 2 for getting away. Whoever accuses the thief gets 3, and whoever accuses somebody else is out. An honest player who was not robbed gets 1. Those who are robbed or out can still make noise.
+- **سرّ بنقطة.** Everybody gets a secret question, such as "who among us gets lost with the map in hand?", and picks a player as the answer. Then each name comes out with three questions. Finding the right one is 2 points, and 1 for whoever picked the name. Those who were wrong may buy the question for a point, which goes to the player who was named. Everybody starts with 3 points.
+- **حلوة وحارّة.** In turn, each player finishes two sentences for somebody, to their face: a sweet one, and a spicy one about their habits, never about their looks. That person then confesses or denies, and the others bet on which it will be. Each sentence is 1 point, a right bet is 1, and an answer that surprises most of the table is 2 for the person. The spicy sentence can be left out, or taken back in one tap, and nobody is told who did it. Every turn puts a rose on somebody's head.
+
+The host chooses the number of rounds and how fast they go, and for the thief 2, 3 or 5 minutes. **With a TV**, the screen counts down, draws who looked at whom, seals the question in its envelope and grows the roses. In غمزة it is the thief's accomplice: from time to time it does anything at all to be looked at. It does not know who the thief is. **Without one**, the phones count together, and the eyes do the rest.
+
 ## The small games: write, then vote
 
 They all go the same way: everybody writes at the same time, everybody votes at the same time, then what was written is unveiled one by one. When the time is up, what has been typed so far is sent by itself.
@@ -126,7 +141,7 @@ The host chooses the number of rounds (not in the last one, where everybody has 
 
 ## The players' own cards
 
-In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions, riddles, and things that talk about themselves. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule. The author of a question for the big button keeps quiet while the others look for the answer, and gets a small present when somebody finds it.
+In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions, riddles, things that talk about themselves, and beginnings of sentences. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule. عينك في عيني and غمزة have no cards. The author of a question for the big button or of a secret question keeps quiet while the others look for the answer and gets a small present.
 
 ## The TV
 
@@ -134,7 +149,7 @@ Open the address of the game in the TV's browser. If it shows the phone page, ad
 
 `/tv/test` tells whether a TV is able to play. The TV page is written for browsers as old as Chrome 38, so its files must stay plain: `npm test` checks that.
 
-The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled, nor the answer to a question before it has been told. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
+The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled, nor the answer to a question before it has been told, nor who the thief is, nor which secret question was the real one. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
 
 ## Put it online (Render, free)
 
@@ -162,9 +177,9 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
 - **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js`, `public/tv-buzz.js` and `public/tv-soiree.js`. All in both scripts.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js`, `public/tv-buzz.js`, `public/tv-dares.js` and `public/tv-soiree.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
-- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the games of the big button share is in `games/buzz.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
+- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the games of the big button share is in `games/buzz.js`, what the dares share is in `games/dare.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
 - **The soirée:** `soiree/`. The menu and its suggestions are in `menu.js`, the chef's cards in `cards.js`, the points in `points.js`, and the order of an evening in `evening.js`.
 - **Tests:** `npm test`.
 

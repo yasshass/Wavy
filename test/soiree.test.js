@@ -502,7 +502,7 @@ test('the small games follow one another, and the ranking waits for the last of 
     assert.equal(room.pick, v.evening.now.game);
     seen.push(v.evening.now.game);
     room.next();
-    assert.ok(['write', 'hands'].includes(room.phase), room.phase);
+    assert.ok(['write', 'hands', 'heads', 'cards', 'whisper', 'face'].includes(room.phase), room.phase);
     finish(room, { [ids[0]]: 4, [ids[n]]: 2 });
   }
   assert.equal(new Set(seen).size, 3, 'three different ones');
@@ -572,7 +572,7 @@ test('the host changes the small games on the way, and nothing sent by hand is t
 
   const { room: other } = table(4, [bites({ games: ['mouja', '__proto__'], turns: 1e9, each: 1e9, level: 'x', id: 5, evil: 1 }), bites({ games: ['nas'], turns: 2, each: 10, level: 'friends', last: true })]);
   const [a, b] = other.menu.dishes;
-  assert.deepEqual(a, { id: a.id, kind: 'bites', games: ['mokh', 'chanchina', 'jadda', 'nas', 'chkoun', 'kethba'], turns: 4, each: 20, level: 'family', last: false });
+  assert.deepEqual(a, { id: a.id, kind: 'bites', games: ['mokh', 'chanchina', 'ini', 'ghamza', 'nokta', 'helwa', 'jadda', 'nas', 'chkoun', 'kethba'], turns: 4, each: 20, level: 'family', last: false });
   assert.deepEqual([b.games, b.turns, b.each, b.level, b.last], [['nas'], 2, 10, 'friends', true]);
   assert.equal(rows(other)[1].value, 30, 'the last dish is worth half as much again');
 });
@@ -613,7 +613,7 @@ test('small games survive a restart, also in an evening that began before there 
   }
   assert.deepEqual([back.phase, back.view(back.hostId).evening.now.bite?.n], ['dish', 1]);
   back.next();
-  assert.ok(['write', 'hands'].includes(back.phase), back.phase);
+  assert.ok(['write', 'hands', 'heads', 'cards', 'whisper', 'face'].includes(back.phase), back.phase);
 });
 
 test('a single game is played as before', () => {

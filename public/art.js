@@ -62,6 +62,10 @@
     wraya: '<rect x="13" y="3" width="38" height="58" rx="9" fill="#fff" ' + line + '/><path d="M23 26q0-10 9-10t9 9q0 6-9 10v4" fill="none" stroke="#d0186a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="49" r="4" fill="#d0186a"/>',
     mokh: '<path d="M17 31L32 61 47 31Z" fill="#e8a55c" ' + line + '/><path d="M10 27Q7 3 32 3T54 27Q55 34 49 33V40Q46 45 43 40V34Q37 38 33 34V44Q29 49 25 44V33Q10 36 10 27Z" fill="#ff8fb8" ' + line + '/><path d="M22 16h.1M40 16h.1M27 23q5 5 10 0" fill="none" stroke="#0b1b33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
     chanchina: '<path d="M4 50Q10 20 28 9 32 2 36 9 54 20 60 50Z" fill="#e8a55c" ' + line + '/><path d="M12 33H52M8 42H56" fill="none" stroke="#d0186a" stroke-width="4"/><path d="M22 22q0-9 10-9t10 9q0 6-9 9v3M33 45v.1" fill="none" stroke="#0b1b33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 52H62Q58 62 32 62T2 52Z" fill="#fff" ' + line + '/>',
+    ini: '<circle cx="18" cy="32" r="16" fill="#8fae2b" ' + line + '/><circle cx="46" cy="32" r="16" fill="#ff8fb8" ' + line + '/><circle cx="23" cy="29" r="6" fill="#fff" ' + line + '/><circle cx="41" cy="29" r="6" fill="#fff" ' + line + '/><circle cx="26" cy="29" r="2.4" fill="#0b1b33"/><circle cx="38" cy="29" r="2.4" fill="#0b1b33"/><path d="M35-4L23 11H31L27 25 43 7H34Z" fill="#ffc21a" ' + line + '/>',
+    ghamza: '<circle cx="32" cy="32" r="28" fill="#ffc21a" ' + line + '/><path d="M3 24Q32 12 61 24 62 40 48 40 38 40 32 34 26 40 16 40 2 40 3 24Z" fill="#0b1b33" ' + line + '/><circle cx="19" cy="29" r="6" fill="#fff"/><circle cx="21" cy="30" r="2.8" fill="#0b1b33"/><path d="M39 30q6 5 13 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M22 49q12 8 22-3" fill="none" ' + line + '/>',
+    nokta: '<path d="M3 14H61V54H3Z" fill="#fff" ' + line + '/><path d="M3 14L32 38 61 14" fill="#cfeefb" ' + line + '/><circle cx="32" cy="40" r="13" fill="#ffc21a" ' + line + '/><path d="M28 36l5-4V48" fill="none" stroke="#0b1b33" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>',
+    helwa: '<path d="M20 34V60" stroke="#2f7d45" stroke-width="6" stroke-linecap="round"/><circle cx="20" cy="20" r="17" fill="#ff8fb8" ' + line + '/><path d="M20 12q9 2 6 10-7 7-13-1-1-13 12-13" fill="none" ' + line + '/><path d="M44 18Q36 24 40 40 46 58 60 60 54 50 58 34 60 20 50 16Z" fill="#d8232a" ' + line + '/><path d="M50 16Q48 6 56 3" fill="none" ' + line + '/>',
     mathal: '<rect x="3" y="8" width="24" height="20" rx="6" fill="#fff" ' + line + '/><rect x="33" y="8" width="28" height="20" rx="6" fill="#ffc21a" ' + line + '/><rect x="3" y="36" width="34" height="20" rx="6" fill="#ff7a2f" ' + line + '/><rect x="43" y="36" width="18" height="20" rx="6" fill="#fff" ' + line + '/>'
   };
 
@@ -76,6 +80,11 @@
     toque: '<path d="M28 68Q4 62 8 40 14 20 36 24 44 4 62 6 82 4 88 24 110 22 113 42 112 62 92 68V104Q60 114 28 104Z" fill="#fff" ' + line + '/><path d="M28 84Q60 94 92 84V104Q60 114 28 104Z" fill="#ffc21a" ' + line + '/><path d="M46 44v20M62 40v26M78 44v20" fill="none" ' + line + '/>',
     cloche: '<circle cx="60" cy="24" r="9" fill="#ffc21a" ' + line + '/><path d="M10 88Q14 32 60 32 106 32 110 88Z" fill="#dfe6ee" ' + line + '/><path d="M28 74Q32 50 52 44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M2 88H118V100Q60 110 2 100Z" fill="#b9c8d8" ' + line + '/>',
     cap: '<path d="M10 52Q6 22 60 14 114 22 110 52L98 70H22Z" fill="#fff" ' + line + '/><path d="M22 68H98V88H22Z" fill="#1463b8" ' + line + '/><path d="M16 88Q60 78 104 88 96 108 60 108 24 108 16 88Z" fill="#0b1b33" ' + line + '/><circle cx="60" cy="50" r="12" fill="#ffc21a" ' + line + '/>',
+    rose: '<path d="M60 74V114" stroke="#2f7d45" stroke-width="10" stroke-linecap="round"/><path d="M60 98Q84 78 100 92 84 110 60 98Z" fill="#3f9a56" ' + line + '/><g transform="translate(60 44) scale(2)">' + '<circle cx="0" cy="0" r="20" fill="#ff5c93" stroke="#0b1b33" stroke-width="2.4"/><path d="M0-9q12 1 9 11-8 10-17-1-3-16 13-17" fill="none" stroke="#0b1b33" stroke-width="2.6" stroke-linecap="round"/>' + '</g>',
+    hot: '<path d="M66 24Q62 8 80 2" fill="none" stroke="#2f7d45" stroke-width="10" stroke-linecap="round"/><path d="M40 34Q62 14 88 34 98 60 80 88 58 114 18 112 40 98 42 74 34 52 40 34Z" fill="#d8232a" ' + line + '/><path d="M40 34Q62 14 88 34 74 46 64 36 52 46 40 34Z" fill="#3c9a4b" ' + line + '/><path d="M54 52q6 16 0 30" fill="none" stroke="#ff8f94" stroke-width="7" stroke-linecap="round"/>',
+    coin: '<circle cx="60" cy="58" r="50" fill="#ffc21a" ' + line + '/><circle cx="60" cy="58" r="37" fill="none" stroke="#b9770c" stroke-width="5"/><path d="M50 44l14-10V82" fill="none" stroke="#0b1b33" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>',
+    letter: '<path d="M4 22H116V98H4Z" fill="#fff" ' + line + '/><path d="M4 22L60 66 116 22" fill="#cfeefb" ' + line + '/><circle cx="60" cy="68" r="21" fill="#d0186a" ' + line + '/><path d="M53 63q0-8 7-8t7 7q0 5-7 8M60 80v.1" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+    pocket: '<path d="M14 18H106L98 104Q60 118 22 104Z" fill="#1463b8" ' + line + '/><path d="M14 18H106L104 38H16Z" fill="#0c4687" ' + line + '/><path d="M26 98Q60 108 94 98" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="8 7"/>',
     tej: '<path d="M14 100L6 30 36 58 60 12 84 58 114 30 106 100Z" fill="#ffc21a" ' + line + '/><path d="M14 100H106V84H15Z" fill="#d0186a" ' + line + '/><circle cx="6" cy="28" r="8" fill="#fff" ' + line + '/><circle cx="60" cy="12" r="9" fill="#fff" ' + line + '/><circle cx="114" cy="28" r="8" fill="#fff" ' + line + '/>'
   };
 
@@ -90,7 +99,83 @@
     + '<path class="ice" d="M26 136Q18 50 100 46 182 50 174 136 178 166 160 164 158 206 146 206 134 206 136 170 116 178 108 170 106 242 94 242 82 242 86 170 66 178 58 166 24 170 26 136Z" fill="#ff8fb8" ' + line + '/>'
     + '<text x="100" y="146" text-anchor="middle" font-family="Lalezar" font-size="92" fill="#fff" stroke="#0b1b33" stroke-width="14" stroke-linejoin="round" paint-order="stroke"></text>';
 
+  // ---- for the games of dares: small things put on a head
+  /** Where the eyes of a head are: [[x, y, r], [x, y, r]], from the left. */
+  var ownEyes = { brik: [[43, 46, 11], [80, 52, 10]], sardina: [[32, 55, 11]] }; // an egg, and a fish seen from the side
+  function eyes(i) {
+    if (ownEyes[heads[i].key]) return ownEyes[heads[i].key];
+    var found = [], circle = /<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="#fff"/g, m;
+    while ((m = circle.exec(heads[i].art))) if (Number(m[3]) >= 8) found.push([Number(m[1]), Number(m[2]), Number(m[3])]);
+    found.sort(function (a, b) { return b[2] - a[2]; });
+    return found.slice(0, 2).sort(function (a, b) { return a[0] - b[0]; });
+  }
+  function n1(x) { return x.toFixed(1); }
+
+  var rose = '<circle cx="0" cy="0" r="20" fill="#ff5c93" stroke="#0b1b33" stroke-width="5"/><path d="M0-9q12 1 9 11-8 10-17-1-3-16 13-17" fill="none" stroke="#0b1b33" stroke-width="4.5" stroke-linecap="round"/>';
+  /** A crown with one rose for each kind word. */
+  function roses(i, n) {
+    var out = '', many = Math.min(n, 9), step = Math.min(30, 170 / Math.max(1, many)), low = flat[heads[i].key] ? 26 : 0;
+    for (var k = 0; k < many; k++) {
+      var a = (-90 + (k - (many - 1) / 2) * step) * Math.PI / 180;
+      out += '<g transform="translate(' + n1(60 + 56 * Math.cos(a)) + ' ' + n1(66 + low + 62 * Math.sin(a)) + ') scale(' + (many > 5 ? 0.62 : 0.76) + ')">' + rose + '</g>';
+    }
+    return out;
+  }
+  /** The mask of a thief, with the eyes of whoever wears it. */
+  function mask(i) {
+    if (eyes(i).length < 2) return '<path d="M10 52Q26 34 46 40 58 34 66 30 62 50 68 70 56 66 46 70 24 74 10 52Z" fill="#0b1b33" stroke="#0b1b33" stroke-width="4" stroke-linejoin="round"/><path d="M23 54q9 8 18 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+    var e = eyes(i), l = e[0], r = e[1], x = l[0] - l[2] - 14, y = r[0] + r[2] + 14, mid = (l[1] + r[1]) / 2, high = Math.max(l[2], r[2]) + 9;
+    var at = function (px, py) { return n1(px) + ' ' + n1(py); };
+    return '<path d="M' + at(x, mid - 4) + 'Q' + at((x + y) / 2, mid - high * 1.5) + ' ' + at(y, mid - 4) + 'Q' + at(y - 2, mid + high * 1.15) + ' ' + at(r[0], mid + high) + 'Q' + at((x + y) / 2, mid + high * 0.55) + ' ' + at(l[0], mid + high) + 'Q' + at(x + 2, mid + high * 1.15) + ' ' + at(x, mid - 4) + 'Z" fill="#0b1b33" stroke="#0b1b33" stroke-width="4" stroke-linejoin="round"/>'
+      + '<circle cx="' + n1(l[0]) + '" cy="' + n1(l[1]) + '" r="' + n1(l[2] * 0.8) + '" fill="#fff"/><circle cx="' + n1(l[0] + 2) + '" cy="' + n1(l[1] + 1) + '" r="' + n1(l[2] * 0.36) + '" fill="#0b1b33"/>'
+      + '<path d="M' + at(r[0] - r[2] * 0.8, r[1]) + 'q' + n1(r[2] * 0.8) + ' ' + n1(r[2] * 0.7) + ' ' + n1(r[2] * 1.6) + ' 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>';
+  }
+  /** A mouth that will say nothing. */
+  function zip(i) {
+    if (eyes(i).length < 2) return '<g transform="translate(-28 -10)">' + zipper(60, 88, 17) + '</g>';
+    var e = eyes(i), x = (e[0][0] + e[1][0]) / 2, y = Math.max(e[0][1] + e[0][2], e[1][1] + e[1][2]) + 13;
+    return zipper(x, y, 27);
+  }
+  function zipper(x, y, half) {
+    var teeth = '', line = '<path d="M' + n1(x - half) + ' ' + n1(y) + 'h' + 2 * half + '" stroke-linecap="round" stroke="';
+    for (var k = 7 - half; k < half; k += 8) teeth += 'M' + n1(x + k) + ' ' + n1(y - 6) + 'v12';
+    return line + '#0b1b33" stroke-width="15"/>' + line + '#dfe6ee" stroke-width="7"/><path d="' + teeth + '" stroke="#0b1b33" stroke-width="3"/><path d="M' + n1(x + half) + ' ' + n1(y) + 'v13" stroke="#ffc21a" stroke-width="8" stroke-linecap="round"/>';
+  }
+
+  /** People in a circle and where they look. people: { head, to: a place in the list or -1, out, asleep }.
+   *  Two who look at each other are joined by lightning. Nothing here comes from what players typed. */
+  function gaze(people) {
+    var n = people.length, R = 200, size = Math.min(104, 900 / n), lines = '', bolts = '', faces = '';
+    var spot = function (i) { var a = (-90 + 360 * i / n) * Math.PI / 180; return [260 + R * Math.cos(a), 260 + R * Math.sin(a)]; };
+    people.forEach(function (p, i) {
+      var a = spot(i), met = p.to >= 0 && people[p.to].to === i;
+      faces += '<g transform="translate(' + n1(a[0] - size / 2) + ' ' + n1(a[1] - size / 2) + ') scale(' + (size / 120).toFixed(3) + ')"' + (p.asleep ? ' opacity=".45"' : '') + '>'
+        + (met ? '<circle cx="60" cy="58" r="74" fill="#ffc21a" stroke="#0b1b33" stroke-width="5"/>' : '') + heads[p.head].art
+        + (p.asleep ? '<text x="86" y="16" font-family="Lalezar" font-size="44" fill="#fff" stroke="#0b1b33" stroke-width="8" paint-order="stroke">z</text>' : '') + '</g>';
+      if (p.to < 0) return;
+      var b = spot(p.to), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.sqrt(dx * dx + dy * dy), ux = dx / d, uy = dy / d, gap = size * 0.62;
+      if (met) {
+        if (p.to < i) return;
+        var x0 = a[0] + ux * gap, y0 = a[1] + uy * gap, len = d - 2 * gap, path = 'M' + n1(x0) + ' ' + n1(y0);
+        for (var k = 1; k < 6; k++) { var side = (k % 2 ? 1 : -1) * 15; path += 'L' + n1(x0 + ux * len * k / 6 - uy * side) + ' ' + n1(y0 + uy * len * k / 6 + ux * side); }
+        path += 'L' + n1(b[0] - ux * gap) + ' ' + n1(b[1] - uy * gap);
+        bolts += '<path class="bolt" d="' + path + '" fill="none" stroke="#0b1b33" stroke-width="20" stroke-linejoin="round" stroke-linecap="round"/><path class="bolt" d="' + path + '" fill="none" stroke="#ffc21a" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>';
+        return;
+      }
+      // A little to one side, so that two arrows never lie on each other.
+      var sx = a[0] + ux * gap - uy * 7, sy = a[1] + uy * gap + ux * 7, ex = b[0] - ux * (gap + 12) - uy * 7, ey = b[1] - uy * (gap + 12) + ux * 7;
+      lines += '<path d="M' + n1(sx) + ' ' + n1(sy) + 'L' + n1(ex) + ' ' + n1(ey) + '" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 15"/>'
+        + '<path d="M' + n1(ex + ux * 16) + ' ' + n1(ey + uy * 16) + 'L' + n1(ex - uy * 11) + ' ' + n1(ey + ux * 11) + 'L' + n1(ex + uy * 11) + ' ' + n1(ey - ux * 11) + 'Z" fill="#fff"/>';
+    });
+    return lines + bolts + faces;
+  }
+
   window.ART = {
+    /** what: 'mask', 'zip', or a number of roses. */
+    dressed: function (i, what, cls) {
+      return svg(typeof what === 'number' ? '-14 -26 148 146' : '-2 -8 124 126', 'head ' + (cls || ''), '', heads[i].art + (what === 'mask' ? mask(i) : what === 'zip' ? zip(i) : roses(i, what)));
+    },
+    gaze: function (people, cls) { return svg('0 0 520 520', 'gaze ' + (cls || ''), '', gaze(people)); },
     cone: function (cls) { return svg('-6 36 212 318', 'cone ' + (cls || ''), '', cone); },
     /** part: what is left of the ice cream, from 1 to 0. */
     melt: function (el, part) {

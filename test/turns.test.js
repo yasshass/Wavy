@@ -73,7 +73,7 @@ test('the host picks the game, and each game keeps its settings', () => {
   room.configure({ seconds: 30 });
   assert.equal(room.settings.wraya.seconds, 90, 'not a choice of this game');
   const v = room.view(ids[0]);
-  assert.deepEqual(v.games.map((g) => g.key), ['mouja', 'serr', 'fisa3', 'mamnou3', 'wraya', 'mathal', 'aki', 'ashra', 'sistam', 'mokh', 'chanchina', 'jadda', 'nas', 'chkoun', 'kethba']);
+  assert.deepEqual(v.games.map((g) => g.key), ['mouja', 'serr', 'fisa3', 'mamnou3', 'wraya', 'mathal', 'aki', 'ashra', 'sistam', 'mokh', 'chanchina', 'ini', 'ghamza', 'nokta', 'helwa', 'jadda', 'nas', 'chkoun', 'kethba']);
   assert.ok(v.minutes > 0);
   room.choose('mamnou3');
   assert.ok(room.view(ids[0]).games.find((g) => g.key === room.pick).options.seconds.from.includes(60));

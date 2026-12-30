@@ -75,7 +75,7 @@
   };
 
   // The other games have their own files, with their own words.
-  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.eveningOnTv].forEach(function (more) {
+  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.daresOnTv, window.eveningOnTv].forEach(function (more) {
     for (var k in more.texts) T[k] = more.texts[k];
     for (k in more.says) SAYS[k] = more.says[k];
   });
@@ -699,7 +699,7 @@
   };
   var turns = window.turnsOnTv(tools);
   var evenings = window.eveningOnTv(tools);
-  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, window.exceptOnTv(tools).screens, window.buzzOnTv(tools).screens, evenings.screens].forEach(function (more) {
+  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, window.exceptOnTv(tools).screens, window.buzzOnTv(tools).screens, window.daresOnTv(tools).screens, evenings.screens].forEach(function (more) {
     for (var name in more) SCREENS[name] = more[name];
   });
 

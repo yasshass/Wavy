@@ -206,6 +206,8 @@ test('in the games of the big button, everything comes to the phones on time', a
   const { step } = a.state;
   const pressed = Date.now();
   b.send({ t: 'play', step, do: 'buzz' });
+  // Not at the same instant: the server allows for the way of each phone, so that would be a real tie.
+  await new Promise((r) => setTimeout(r, 60));
   c.send({ t: 'play', step, do: 'buzz' });
   await Promise.all([a, b, c].map((p) => p.until((m) => m.phase === 'say')));
   assert.ok(Date.now() - pressed < 500, `stopped after ${Date.now() - pressed} ms`);

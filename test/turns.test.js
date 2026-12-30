@@ -71,7 +71,7 @@ test('the host picks the game, and each game keeps its settings', () => {
   assert.equal(room.pick, 'fisa3');
   room.choose('wraya');
   room.configure({ seconds: 30 });
-  assert.equal(room.settings.wraya.seconds, 90, 'not a choice of this game');
+  assert.equal(room.settings.wraya.seconds, 180, 'not a choice of this game');
   const v = room.view(ids[0]);
   assert.deepEqual(v.games.map((g) => g.key), ['mouja', 'serr', 'fisa3', 'mamnou3', 'wraya', 'mathal', 'aki', 'ashra', 'sistam', 'mokh', 'chanchina', 'ini', 'ghamza', 'nokta', 'helwa', 'jadda', 'nas', 'chkoun', 'kethba']);
   assert.ok(v.minutes > 0);
@@ -316,7 +316,7 @@ test('wraya: everybody sees the card except the one it is about', () => {
     assert.equal(room.view(me).card === null, tv, 'without a TV the phone goes on the forehead');
     if (tv) assert.ok(!JSON.stringify(room.view(me)).includes(halves[0].ar));
     assert.deepEqual(room.tvView().card.halves, halves);
-    assert.equal((room.deadline - before) / 1000, tv ? 90 : 94, 'time to put the phone on the forehead');
+    assert.equal((room.deadline - before) / 1000, tv ? 180 : 184, 'time to put the phone on the forehead');
     play(room, me, { do: 'found', half: 0 });
     assert.equal(room.view(me).turn.points, 0, 'the player does not judge');
     play(room, a, { do: 'found', half: 0 });

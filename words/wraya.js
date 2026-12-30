@@ -1,6 +1,8 @@
 import { lines } from './read.js';
 
-// A card is anybody of the first list doing anything of the second: 72 x 52 cards.
+// A card is anybody of the first list doing anything of the second: 72 x 57 cards.
+// The second list is guessed with yes or no questions while a clock runs: one simple thing that
+// everybody does, without a second detail to find ("swims", not "learns to swim in August").
 // A line that begins with * is a "she": the second list has both forms, he / she.
 export const WHO = lines(`
 جمل | Jmal
@@ -78,56 +80,61 @@ export const WHO = lines(`
 `).map(([ar, lt]) => ({ ar: ar.replace('* ', ''), lt, f: ar.startsWith('*') }));
 
 export const DOES = lines(`
-يسوق في كار / تسوق في كار | ysou9 fi kar / tsou9 fi kar
-يغنّي في الدوش / تغنّي في الدوش | y8anni feddouch / t8anni feddouch
-ضيّع مفتاح الدار / ضيّعت مفتاح الدار | dhayya3 mofta7 eddar / dhayy3et mofta7 eddar
-يشطح في عرس / تشطح في عرس | yochta7 fi 3ers / tochta7 fi 3ers
-يخاف من الناموس / تخاف من الناموس | y5af mennamous / t5af mennamous
-يتعلّم في العومان / تتعلّم في العومان | yet3allem fel 3ouman / tet3allem fel 3ouman
-يبيع في الفريكاسي / تبيع في الفريكاسي | ybi3 fel fricassé / tbi3 fel fricassé
-يشخر في الطيّارة / تشخر في الطيّارة | yoch5or fettayyara / toch5or fettayyara
-يلوّج على الويفي / تلوّج على الويفي | ylawwej 3al wifi / tlawwej 3al wifi
-يستنّى في اللواج / تستنّى في اللواج | yestanna fel louage / testanna fel louage
-يلعب في حارس مرمى / تلعب في حارسة مرمى | yel3eb fi 7ares marma / tel3eb fi 7arset marma
-ياكل الهريسة بالمغرفة / تاكل الهريسة بالمغرفة | yekel el hrisa bel mo8rfa / tekel el hrisa bel mo8rfa
-يبكي على مسلسل / تبكي على مسلسل | yebki 3la mousalsel / tebki 3la mousalsel
-يتصوّر في سلفي / تتصوّر في سلفي | yetsawwer fi selfie / tetsawwer fi selfie
-نسى المو دو باس / نسات المو دو باس | nsa el mot de passe / nset el mot de passe
-يطيّب في الملوخية / تطيّب في الملوخية | ytayyeb fel mlou5iya / ttayyeb fel mlou5iya
-يحدّد في الصابون / تحدّد في الصابون | y7added fessaboun / t7added fessaboun
-عامل رجيم / عاملة رجيم | 3amel régime / 3amla régime
-ما يحبّش نهار الاثنين / ما تحبّش نهار الاثنين | ma y7ebbech nhar lethnin / ma t7ebbech nhar lethnin
-يبيع باراسولات في الصحراء / تبيع باراسولات في الصحراء | ybi3 parasolet fessa7ra / tbi3 parasolet fessa7ra
+راقد / راقدة | ra9ed / ra9da
+ياكل / تاكل | yekel / tekel
+يعوم / تعوم | y3oum / t3oum
+يجري / تجري | yejri / tejri
+يشطح / تشطح | yochta7 / tochta7
+يغنّي / تغنّي | y8anni / t8anni
+يبكي / تبكي | yebki / tebki
+يضحك / تضحك | yodh7ek / todh7ek
+يطير / تطير | ytir / ttir
+ينقّز / تنقّز | yna99ez / tna99ez
+يشخر / تشخر | yoch5or / toch5or
+يعطس / تعطس | ya3tes / ta3tes
+يعيّط / تعيّط | y3ayyet / t3ayyet
+يصفّق / تصفّق | ysaffe9 / tsaffe9
+يصفّر / تصفّر | ysaffer / tsaffer
+يتمشّى / تتمشّى | yetmachcha / tetmachcha
+يتخبّى / تتخبّى | yet5abba / tet5abba
+يتشمّس / تتشمّس | yetchammes / tetchammes
+يتزحلق / تتزحلق | yetza7le9 / tetza7le9
+يدوّش / تدوّش | ydawwech / tdawwech
+يطيّب / تطيّب | ytayyeb / ttayyeb
+يكنس / تكنس | yoknes / toknes
+يخيّط / تخيّط | y5ayyet / t5ayyet
+يرسم / ترسم | yorsom / torsom
+يكتب / تكتب | yekteb / tekteb
+يحوّت / تحوّت | y7awwet / t7awwet
+يعرّس / تعرّس | y3arres / t3arres
+مسافر / مسافرة | msefer / msefra
+يعمل في الرياضة / تعمل في الرياضة | ya3mel ferriyadha / ta3mel ferriyadha
+يلعب في الكورة / تلعب في الكورة | yel3eb fel koura / tel3eb fel koura
+يلعب في الكارطة / تلعب في الكارطة | yel3eb fel carta / tel3eb fel carta
+يلعب في التنس / تلعب في التنس | yel3eb fettennis / tel3eb fettennis
 يضرب في الدربوكة / تضرب في الدربوكة | yodhrob feddarbouka / todhrob feddarbouka
-يقرا في الأنقليزية / تقرا في الأنقليزية | ya9ra fel anglais / ta9ra fel anglais
-ربح في اللوتو / ربحت في اللوتو | rba7 fel loto / rab7et fel loto
-ضايع في المدينة العربي / ضايعة في المدينة العربي | dhaye3 fel mdina el 3arbi / dhay3a fel mdina el 3arbi
-راكب على سكيت / راكبة على سكيت | rakeb 3la skate / rakba 3la skate
-يخاف من العلوّ / تخاف من العلوّ | y5af mel 3low / t5af mel 3low
-يرقد وهو واقف / ترقد وهي واقفة | yor9ed w houa wa9ef / tor9ed w hiya wa9fa
-ما ينجّمش يحبس الضحك / ما تنجّمش تحبس الضحك | ma ynajjemch ya7bes edhdho7k / ma tnajjemch ta7bes edhdho7k
-يكتب في الشعر / تكتب في الشعر | yekteb fechch3ar / tekteb fechch3ar
-يعطس بلا توقّف / تعطس بلا توقّف | ya3tes bla tawa99of / ta3tes bla tawa99of
-يعدّي في البرمي / تعدّي في البرمي | y3addi fel permis / t3addi fel permis
-يلوّج على باركينغ / تلوّج على باركينغ | ylawwej 3la parking / tlawwej 3la parking
-لابس سفساري / لابسة سفساري | lebes safseri / lebsa safseri
-هازّ دلّاعة على كتفو / هازّة دلّاعة على كتفها | hezz della3a 3la ketfou / hezza della3a 3la ketfha
-واحل في الأسانسور / واحلة في الأسانسور | wa7el fel ascenseur / wa7la fel ascenseur
-يجري ورا الطيّارة / تجري ورا الطيّارة | yejri wra ettayyara / tejri wra ettayyara
-ياكل في الكاكي قدّام فيلم / تاكل في الكاكي قدّام فيلم | yekel fel kaki 9oddem film / tekel fel kaki 9oddem film
-عند طبيب السنين / عند طبيب السنين | 3and tbib essnin / 3and tbib essnin
-لابس مونطو في أوت / لابسة مونطو في أوت | lebes manteau fi out / lebsa manteau fi out
-يدزّ في كرهبة / تدزّ في كرهبة | ydezz fi karhba / tdezz fi karhba
-يعمل في اليوغا / تعمل في اليوغا | ya3mel fel yoga / ta3mel fel yoga
-يقدّم في نشرة الأخبار / تقدّم في نشرة الأخبار | y9addem fi nachret el a5bar / t9addem fi nachret el a5bar
-يحكي مع النوّار / تحكي مع النوّار | ya7ki m3a ennawwar / ta7ki m3a ennawwar
-يلوّج على فردة كلسيطة / تلوّج على فردة كلسيطة | ylawwej 3la fardet kalsita / tlawwej 3la fardet kalsita
-مسافر للقمرة / مسافرة للقمرة | msefer lel 9amra / msefra lel 9amra
-يلعب في الغمّيضة / تلعب في الغمّيضة | yel3eb fel 8ommidha / tel3eb fel 8ommidha
-يعطي في درس تدارك / تعطي في درس تدارك | ya3ti fi dars tadarok / ta3ti fi dars tadarok
-يتزحلق على الثلج / تتزحلق على الثلج | yetza7le9 3aththalj / tetza7le9 3aththalj
-يحوّت في البانيو / تحوّت في البانيو | y7awwet fel banyou / t7awwet fel banyou
-يشرب في التاي مع جدّتي / تشرب في التاي مع جدّتي | yochrob fettay m3a jaddti / tochrob fettay m3a jaddti
-ينظّم في المرور / تنظّم في المرور | ynadhdhem fel mourour / tnadhdhem fel mourour
-يستنّى في الكسكسي / تستنّى في الكسكسي | yestanna fel kosksi / testanna fel kosksi
+يسوق في كرهبة / تسوق في كرهبة | ysou9 fi karhba / tsou9 fi karhba
+راكب على بسكلات / راكبة على بسكلات | rakeb 3la bisklet / rakba 3la bisklet
+يستنّى في الكار / تستنّى في الكار | yestanna fel kar / testanna fel kar
+طالع في الدروج / طالعة في الدروج | tale3 feddrouj / tal3a feddrouj
+يتسلّق في شجرة / تتسلّق في شجرة | yetsalla9 fi chajra / tetsalla9 fi chajra
+يشرب في القهوة / تشرب في القهوة | yochrob fel 9ahwa / tochrob fel 9ahwa
+يغسل في الماعن / تغسل في الماعن | ya8sel fel me3en / ta8sel fel me3en
+يغسل في سنّيه / تغسل في سنّيها | ya8sel fi sennih / ta8sel fi senniha
+يمشط في شعرو / تمشط في شعرها | yomchot fi cha3rou / tomchot fi cha3rha
+يحدّد في الصابون / تحدّد في الصابون | y7added fessaboun / t7added fessaboun
+يسقي في النوّار / تسقي في النوّار | yes9i fennawwar / tes9i fennawwar
+يقضي في المرشي / تقضي في المرشي | ya9dhi fel marchi / ta9dhi fel marchi
+يعدّ في الفلوس / تعدّ في الفلوس | y3odd fel flous / t3odd fel flous
+يحكي في التلفون / تحكي في التلفون | ya7ki fettalifoun / ta7ki fettalifoun
+يتفرّج في التلفزة / تتفرّج في التلفزة | yetfarrej fettalvza / tetfarrej fettalvza
+يتصوّر في سلفي / تتصوّر في سلفي | yetsawwer fi selfie / tetsawwer fi selfie
+يخدم على الأورديناتور / تخدم على الأورديناتور | ye5dem 3al ordinateur / te5dem 3al ordinateur
+يقرا في كتاب / تقرا في كتاب | ya9ra fi kteb / ta9ra fi kteb
+يعدّي في الامتحان / تعدّي في الامتحان | y3addi fel imti7an / t3addi fel imti7an
+يحكي في نكتة / تحكي في نكتة | ya7ki fi nokta / ta7ki fi nokta
+يدقّ على الباب / تدقّ على الباب | ydo99 3al beb / tdo99 3al beb
+يدقّ في مسمار / تدقّ في مسمار | ydo99 fi mosmar / tdo99 fi mosmar
+يدهن في الحيط / تدهن في الحيط | yedhen fel 7it / tedhen fel 7it
+يطفّي في الشمع / تطفّي في الشمع | ytaffi fechchma3 / ttaffi fechchma3
 `).map(([ar, lt]) => ({ ar: ar.split(' / '), lt: lt.split(' / ') }));

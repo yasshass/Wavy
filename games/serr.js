@@ -11,8 +11,8 @@ export const CAT = 'cat';
 export const POT = 'pot';
 
 /** Words on the wall -> how many are for the team that starts. The other team has one less. */
-const SHARE = { 16: 6, 20: 7, 25: 9 };
-const MINUTES = { 16: 8, 20: 11, 25: 15 };
+const SHARE = { 16: 6, 20: 7, 25: 8 };
+const MINUTES = { 16: 8, 20: 11, 25: 14 };
 const STOP = -1; // a vote for "that's enough"
 
 export class Serr extends Turns {
@@ -64,6 +64,7 @@ export class Serr extends Turns {
     this.votes = {}; // player -> number of a shutter, or STOP
     this.last = null; // the shutter that has just been opened: { w, k, side }
     this.result = null; // { winner, why: all | pot | gone }
+    this.full = new Set(); // the themes that this wall has enough of
   }
 
   // ---------- teams and captains ----------
@@ -184,16 +185,27 @@ export class Serr extends Turns {
     this.toHint();
   }
 
-  /** Cards for the wall, never two with the same word. */
+  /** The next word whose theme still has room on the wall. */
+  choose(deck) {
+    return deck.findLastIndex((card) => !this.full.has(this.read(card).t));
+  }
+
+  /** Cards for the wall: never two with the same word, and only a few of each theme. */
   pickCards(many) {
     const out = [];
     const there = new Set();
+    const themes = {};
+    const most = Math.ceil(many / 10);
+    this.full.clear();
     while (out.length < many) {
       const card = this.draw();
-      const { ar, lt } = this.read(card).w;
+      const { t, w: { ar, lt } } = this.read(card);
       if (there.has(plain(ar)) || there.has(plain(lt))) continue;
       there.add(plain(ar)).add(plain(lt));
       out.push(card);
+      if (t === undefined) continue; // written by a player
+      themes[t] = (themes[t] ?? 0) + 1;
+      if (themes[t] >= most) this.full.add(t);
     }
     return out;
   }

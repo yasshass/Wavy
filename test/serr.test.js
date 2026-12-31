@@ -50,11 +50,31 @@ test('the words of the wall are short, written in both scripts and never twice',
     assert.ok(/^[\u0600-\u06ff]+$/.test(w.ar) && [...w.ar].length <= 9, w.ar);
     assert.ok(/^[a-z0-9é]+$/i.test(w.lt) && w.lt.length <= 10, w.lt);
   }
-  assert.ok(WORDS.length >= 300);
+  assert.ok(WORDS.length >= 500);
+});
+
+test('every wall mixes the themes, and no word comes back before the others have been out', () => {
+  for (const words of [16, 20, 25]) {
+    const { g } = begin(4, { words, rounds: 4 }, words);
+    const seen = new Set();
+    for (let round = 0; round < 12; round++) {
+      const wall = g.pickCards(words);
+      const count = {};
+      for (const card of wall) {
+        const { t } = g.read(card);
+        count[t] = (count[t] ?? 0) + 1;
+        assert.ok(!seen.has(card), `${g.read(card).w.lt} again`);
+        seen.add(card);
+      }
+      assert.ok(Math.max(...Object.values(count)) <= Math.ceil(words / 10));
+    }
+    // Even when nearly everything has been seen, a wall is always complete.
+    for (let i = 0; i < 60; i++) assert.equal(new Set(g.pickCards(words).map((c) => plain(g.read(c).w.ar))).size, words);
+  }
 });
 
 test('the wall: one word more for the team that starts, the pots asked for, cats for the rest', () => {
-  for (const [words, many] of [[16, 6], [20, 7], [25, 9]]) {
+  for (const [words, many] of [[16, 6], [20, 7], [25, 8]]) {
     for (const pots of [0, 1, 3]) {
       const { g } = begin(4, { words, pots }, words + pots + 1);
       const count = (k) => g.cells.filter((c) => c.k === k).length;
@@ -194,7 +214,7 @@ test('a cat or a neighbour ends the turn, and a right one goes on up to the numb
   say(3);
   pull(closed(1 - side));
   assert.deepEqual([table.phase, g.side], ['hint', 1 - side]);
-  assert.equal(g.todo(1 - side), 7);
+  assert.equal(g.todo(1 - side), 6);
   assert.equal(g.stars[g.captains[side]], 2);
 });
 

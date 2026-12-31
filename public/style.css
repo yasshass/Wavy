@@ -395,7 +395,9 @@ fieldset:disabled .choices :checked+span{background:#e4e9f0;color:var(--ink)}
 .cell[class*=k-]{background:var(--under);color:var(--word)}
 .cell[class*=k-] .behind{height:46%}
 .cell[class*=k-] .w{font-size:12px;font-size:clamp(8px,calc(92cqi / var(--em)),16px)}
-.k-0{--under:#2f7d45;--word:#fff}.k-1{--under:#c01d25;--word:#fff}.k-cat{--under:#d5dde7;--word:var(--ink)}.k-pot{--under:var(--sun);--word:var(--ink)}
+.k-0{--under:#2f7d45;--word:#fff}.k-1{--under:#c01d25;--word:#fff}.k-cat{--under:#f5e1a0;--word:var(--ink)}.k-pot{--under:#3b3e44;--word:#fff}
+.k-pot .sign{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+[data-ground=ink] .cell.k-pot{border-color:#fff}
 [data-ground=ink] .cell.on{opacity:.3}
 [data-phase=over] .cell:not(.on){opacity:.72;border-style:dashed}
 .cell.last{animation:unshut .5s}

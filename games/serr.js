@@ -11,8 +11,8 @@ export const CAT = 'cat';
 export const POT = 'pot';
 
 /** Words on the wall -> how many are for the team that starts. The other team has one less. */
-const SHARE = { 16: 6, 20: 7, 25: 8 };
-const MINUTES = { 16: 8, 20: 11, 25: 14 };
+const SHARE = { 16: 6, 20: 7, 25: 9 };
+const MINUTES = { 16: 8, 20: 11, 25: 15 };
 const STOP = -1; // a vote for "that's enough"
 
 export class Serr extends Turns {

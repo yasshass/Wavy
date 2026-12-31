@@ -74,7 +74,7 @@ test('every wall mixes the themes, and no word comes back before the others have
 });
 
 test('the wall: one word more for the team that starts, the pots asked for, cats for the rest', () => {
-  for (const [words, many] of [[16, 6], [20, 7], [25, 8]]) {
+  for (const [words, many] of [[16, 6], [20, 7], [25, 9]]) {
     for (const pots of [0, 1, 3]) {
       const { g } = begin(4, { words, pots }, words + pots + 1);
       const count = (k) => g.cells.filter((c) => c.k === k).length;
@@ -214,7 +214,7 @@ test('a cat or a neighbour ends the turn, and a right one goes on up to the numb
   say(3);
   pull(closed(1 - side));
   assert.deepEqual([table.phase, g.side], ['hint', 1 - side]);
-  assert.equal(g.todo(1 - side), 6);
+  assert.equal(g.todo(1 - side), 7);
   assert.equal(g.stars[g.captains[side]], 2);
 });
 

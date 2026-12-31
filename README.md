@@ -75,9 +75,9 @@ A wall of shutters, with a word on each. Behind them hide the people of two team
 3. One of ours: the team goes on, up to the number and one more, or stops. A cat or somebody of the other team: the turn is over. The couscoussier: the round is lost at once.
 4. The first team whose people have all been found wins the round.
 
-**Points:** the winners get the number of words of the team that started, and one more (7, 8 or 9 points for 16, 20 or 25 words). The others get one point for each of their people who was found.
+**Points:** the winners get the number of words of the team that started, and one more (7, 8 or 10 points for 16, 20 or 25 words). The others get one point for each of their people who was found.
 
-Walls of 16, 20 and 25 words hide 6 and 5, 7 and 6, and 8 and 7 people of the two teams. The words come from 18 themes, from the kitchen to feelings, science and history, in Tunisian and in classical Arabic, and a wall never takes more than two or three of the same theme.
+Walls of 16, 20 and 25 words hide 6 and 5, 7 and 6, and 9 and 8 people of the two teams. The words come from 18 themes, from the kitchen to feelings, science and history, in Tunisian and in classical Arabic, and a wall never takes more than two or three of the same theme.
 
 The host chooses 16, 20 or 25 words, 1 to 4 rounds, 0 to 3 couscoussiers, a clock for each turn (none by default), and whether the teams stay the same. With new teams in every round, the points belong to each player. Everybody becomes captain in turn, and anybody can take the map before a round begins.
 

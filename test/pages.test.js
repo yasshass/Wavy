@@ -29,7 +29,7 @@ test('every text of the phones exists in both scripts, with the same blanks to f
 });
 
 test('every text the phone app asks for exists', () => {
-  const app = read('app.js') + read('turns.js') + read('serr.js') + read('pen.js') + read('except.js') + read('buzz.js') + read('dares.js') + read('soiree.js');
+  const app = read('app.js') + read('turns.js') + read('serr.js') + read('pen.js') + read('except.js') + read('buzz.js') + read('dares.js') + read('dhib.js') + read('soiree.js');
   const asked = [...app.matchAll(/\bt\('(\w+)'/g)].map((m) => m[1]);
   assert.ok(asked.length > 90);
   for (const key of asked) assert.ok(STRINGS[key], key);
@@ -65,8 +65,8 @@ test('every game has its name, its rules, its choices and its drawing', () => {
 
 test('the TV has its words for the other games in both scripts', () => {
   const window = {};
-  new Function('window', read('tv-turns.js') + read('tv-serr.js') + read('tv-pen.js') + read('tv-except.js') + read('tv-buzz.js') + read('tv-dares.js') + read('tv-soiree.js'))(window);
-  const parts = [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.daresOnTv, window.eveningOnTv];
+  new Function('window', read('tv-turns.js') + read('tv-serr.js') + read('tv-pen.js') + read('tv-except.js') + read('tv-buzz.js') + read('tv-dares.js') + read('tv-dhib.js') + read('tv-soiree.js'))(window);
+  const parts = [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.daresOnTv, window.nightOnTv, window.eveningOnTv];
   const texts = Object.assign({}, ...parts.map((x) => x.texts));
   const says = Object.assign({}, ...parts.map((x) => x.says));
   // One file must not take the words of the other.
@@ -78,6 +78,8 @@ test('the TV has its words for the other games in both scripts', () => {
     assert.equal(pair[0].includes('{a}'), pair[1].includes('{a}'), key);
   }
   for (const G of Object.values(GAMES)) if (G.options) assert.ok(texts[G.key], G.key);
+  // The narrator says the same on the phones and on the TV.
+  for (const [key, pair] of Object.entries(texts)) if (/^(say|who)_/.test(key)) assert.deepEqual(pair, STRINGS[key.replace('who_', '')], key);
   for (const key of [...GAMES.fisa3.options.passes.from, 'mamnou3', 'wraya', 'mathal'].filter((k) => k !== 'mime')) assert.ok(says[key], key);
 });
 
@@ -89,7 +91,7 @@ test('there is a head for every seat', () => {
 
 // TV browsers stay at the version they were sold with; Chrome 38 stops at the first new word.
 test('the TV files only use what a 2014 browser understands', () => {
-  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-pen.js', 'tv-except.js', 'tv-buzz.js', 'tv-dares.js', 'tv-soiree.js', 'tv-test.js', 'art.js', 'old.js']) {
+  for (const name of ['tv.js', 'tv-turns.js', 'tv-serr.js', 'tv-pen.js', 'tv-except.js', 'tv-buzz.js', 'tv-dares.js', 'tv-dhib.js', 'tv-soiree.js', 'tv-test.js', 'art.js', 'old.js']) {
     const code = read(name).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, '');
     for (const word of [/\b(const|let|class|async|await)\s/, /=>/, /`/, /\.\.\.\w/, /\bfetch\(/, /Object\.(assign|entries|values)/, /\.includes\(/, /\.(append|remove|replaceChildren)\(/]) {
       assert.ok(!word.test(code), `${name} uses ${word}`);

@@ -17,11 +17,12 @@ import { Ini } from './ini.js';
 import { Ghamza } from './ghamza.js';
 import { Nokta } from './nokta.js';
 import { Helwa } from './helwa.js';
+import { Dhib } from './dhib.js';
 
 // Every game the platform can play, in the order of the menu. A new game only has to be
 // added here. What a game must offer is described at the top of mouja.js.
 export const GAMES = Object.fromEntries([
-  Mouja, Serr, Fisa3, Mamnou3, Wraya, Mathal,
+  Mouja, Serr, Dhib, Fisa3, Mamnou3, Wraya, Mathal,
   Aki, Ashra, Sistam,
   Mokh, Chanchina,
   Ini, Ghamza, Nokta, Helwa,

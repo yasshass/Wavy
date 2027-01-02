@@ -5,6 +5,7 @@ Party games in Tunisian dialect, for 3 to 12 players (two of the games also work
 | Game | Players | In one line |
 | --- | --- | --- |
 | عالموجة · 3al Mouja | 3+ | Place everybody's answer on a scale (a cousin of Wavelength) |
+| ليلة الذيب · Lilet edhib | 3+ | One night, one vote: who is the wolf? The app is the narrator (a cousin of the werewolf games) |
 | كلمة السرّ · Kelmet esserr | 4+, in teams | One word from the captain opens the right shutters of a wall (a cousin of Codenames) |
 | فيسع فيسع · Fisa3 fisa3 | 4+, in teams | The same words three times: told, in one word, then mimed |
 | ما تقولهاش! · Ma t9oulhech! | 4+, in teams | Make your team say a word without the forbidden ones |
@@ -83,6 +84,37 @@ The host chooses 16, 20 or 25 words, 1 to 4 rounds, 0 to 3 couscoussiers, a cloc
 
 **With a TV**, the wall fills the screen, the votes appear on the shutters, and they open there. The TV never receives the map. **Without one**, the same wall is on every phone.
 
+## ليلة الذيب
+
+A game of werewolves in one night, where nobody has to be the narrator and nobody leaves the game.
+
+1. Everybody gets a character in secret. Three more cards sleep under the carpet, so a character can be missing without anybody knowing it.
+2. In the night the narrator, بو طبيلة, calls the characters one after the other. Some look at cards and some move them. What counts in the end is the card that is in front of each player in the morning, and they may not know which one it is.
+3. In the morning everybody talks, and may say who they are on their phone, true or not. When more than half are ready, or when the time is up, each player votes in secret for somebody, or for "there is no wolf".
+4. Whoever has the most votes, and at least two, spends the night outside. Then all the cards are shown, with what happened in the night.
+
+**Nobody closes their eyes.** At every call, all the phones show the same screen and everybody taps: whoever is called does their job, and the others throw a pillow at somebody in their dreams. A call lasts as long when the card is under the carpet.
+
+| Character | In the night |
+| --- | --- |
+| الذيب (two, or three from 9 players on) | Sees the other wolves. Alone, looks at one card under the carpet |
+| ولد عمّ الذيب | Sees the wolves, who do not know him, and wins with them |
+| التوأم (two) | See each other |
+| الدقّازة | Sees the card of one player, or two under the carpet |
+| الخطّاف | Takes the card of a player in exchange for theirs, and looks at it |
+| الخلّاط | Exchanges the cards of two other players without looking |
+| النعسان | Exchanges their card with one under the carpet without looking |
+| البومة | Sees at the end what has become of their card |
+| الصيّاد | Nothing. If they spend the night outside, so does the one they voted for |
+| المهرّج | Nothing. Wants to spend the night outside |
+| ناس ملاح | Nothing |
+
+**Points:** a wolf is outside, or there was none and nobody is outside: 2 for each player of the neighbourhood. The wolves were not found: 3 for each wolf and for their cousin. The clown is outside: 4 for the clown, and nothing for the wolves. Anybody but the wolves and their cousin gets 1 more for voting for a wolf, or for "there is no wolf" when it is true.
+
+The host chooses 1 to 5 nights, 2, 3 or 5 minutes to talk, how fast the night goes, and which characters may come. The table decides how many of them there is room for. If somebody leaves during the night, the cards are dealt again.
+
+**The voice.** The lines of the narrator are written on every screen. They are also read aloud by one machine: the TV, if its browser can speak Arabic and its sound is on, or else the phone of the host. It is the voice of the machine itself. When there is none, the phone of the host says so, and somebody can read the lines.
+
 ## The four games against the clock
 
 They all go the same way: one player is on stage, presses "go" when ready, and the clock runs. When the time is up, the table reads what was found and can correct mistakes. Then comes the next player.
@@ -143,7 +175,7 @@ The host chooses the number of rounds (not in the last one, where everybody has 
 
 ## The players' own cards
 
-In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions, riddles, things that talk about themselves, and beginnings of sentences. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule. عينك في عيني and غمزة have no cards. The author of a question for the big button or of a secret question keeps quiet while the others look for the answer and gets a small present.
+In the lobby, each player can add up to 8 cards per game: scales, words, forbidden words, characters, proverbs, words for the wall, things, topics, secret rules, old words, questions, riddles, things that talk about themselves, and beginnings of sentences. They come out early, once each. A proverb goes to the player who wrote it, and nobody has to guess their own character, thing or rule. ليلة الذيب, عينك في عيني and غمزة have no cards. The author of a question for the big button or of a secret question keeps quiet while the others look for the answer and gets a small present.
 
 ## The TV
 
@@ -151,7 +183,7 @@ Open the address of the game in the TV's browser. If it shows the phone page, ad
 
 `/tv/test` tells whether a TV is able to play. The TV page is written for browsers as old as Chrome 38, so its files must stay plain: `npm test` checks that.
 
-The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled, nor the answer to a question before it has been told, nor who the thief is, nor which secret question was the real one. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
+The TV is never needed, and it never changes the order in which a game is played. It only shows what everybody may see: it never receives a secret zone before the door opens, nor the word a player is explaining, nor the map of the captains, nor who wrote an answer before it is unveiled, nor the answer to a question before it has been told, nor who the thief or the wolves are, nor which secret question was the real one. In the games where a player turns their back to it, it shows the secret to the others, and the phone of that player never receives it.
 
 ## Put it online (Render, free)
 
@@ -179,9 +211,9 @@ Open the "Same Wi-Fi" address it prints, not `localhost`, so the QR code works f
 
 - **Scales:** `scales.js`, one line per scale, in Arabic and Latin letters, grouped by theme.
 - **Words of the other games:** `words/`, one card per line, Arabic and Latin separated by `|`.
-- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js`, `public/tv-buzz.js`, `public/tv-dares.js` and `public/tv-soiree.js`. All in both scripts.
+- **Texts of the phones:** `public/i18n.js`. **Texts of the TV:** the top of `public/tv.js`, `public/tv-turns.js`, `public/tv-serr.js`, `public/tv-pen.js`, `public/tv-except.js`, `public/tv-buzz.js`, `public/tv-dares.js`, `public/tv-dhib.js` and `public/tv-soiree.js`. All in both scripts.
 - **Drawings:** `public/art.js`, the 12 heads and the host, سي بمبالوني.
-- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the games of the big button share is in `games/buzz.js`, what the dares share is in `games/dare.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
+- **Rules, points and timers of a game:** `games/`. What the four games against the clock share (teams, turns, corrections) is in `games/turns.js`, the wall is in `games/serr.js`, what the games with one seeker share is in `games/except.js`, what the games of the big button share is in `games/buzz.js`, what the dares share is in `games/dare.js`, the characters of the night are in `games/dhib.js`, what the small games share is in `games/pen.js`, how two answers are taken for the same one is in `games/match.js`, and what every game shares (players, TVs, saving) is in `table.js`.
 - **The soirée:** `soiree/`. The menu and its suggestions are in `menu.js`, the chef's cards in `cards.js`, the points in `points.js`, and the order of an evening in `evening.js`.
 - **Tests:** `npm test`.
 

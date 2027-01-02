@@ -410,3 +410,46 @@ div.entry{width:522px}
 .sweet2{background:#ffd3e4}.hot2{background:#ffcf9f}
 .stamp2{color:#0b1b33;background:#ffc21a;border:7px solid #0b1b33;border-radius:30px}
 .no2{background:#cfeefb}
+
+/* ---- the night of the wolf ---- */
+#stage.nightfall{background:#101d3d;color:#fff}
+#stage.morning{background:#cfeefb}
+.narrator{background:#fff;color:#0b1b33;border:6px solid #0b1b33;border-radius:36px;padding:12px 26px;text-align:center}
+.nightfall .narrator{background:#1a2b50;color:#fff;border-color:#ffc21a}
+.narrator .big{line-height:1.25;white-space:normal}
+.drummer .stick{-webkit-transform-origin:214px 148px;transform-origin:214px 148px;-webkit-animation:beat .55s 4 alternate;animation:beat .55s 4 alternate}
+@-webkit-keyframes beat{from{-webkit-transform:rotate(0)}to{-webkit-transform:rotate(-16deg)}}
+@keyframes beat{from{transform:rotate(0)}to{transform:rotate(-16deg)}}
+.street2{background:#0b1b33}
+.street2.light{background:#ffc21a;border-top:6px solid #0b1b33}
+.cast span{display:inline-block;position:relative;margin:0 4px;padding-top:6px;border-radius:18px;text-align:center;vertical-align:top;line-height:1.1}
+.cast svg{display:block;margin:0 auto;border-radius:50%;background:#fff}
+.cast b{display:block;height:34px;padding-top:4px;white-space:nowrap}
+.cast i{position:absolute;top:0;right:8px;padding:0 7px;border-radius:14px;background:#d0186a;color:#fff;font:normal 22px/28px Lalezar,sans-serif}
+.cast .dim{opacity:.34}
+.cast .now{background:#ffc21a;color:#0b1b33;-webkit-transform:scale(1.14);transform:scale(1.14)}
+.eyes i{position:absolute;top:0;width:16px;height:16px;border-radius:8px;background:#ffc21a;-webkit-animation:peer 1.3s;animation:peer 1.3s}
+.eyes i+i{left:28px}
+@-webkit-keyframes peer{0%,100%{-webkit-transform:scaleY(.05)}20%,45%{-webkit-transform:scaleY(1)}52%{-webkit-transform:scaleY(.05)}60%,82%{-webkit-transform:scaleY(1)}}
+@keyframes peer{0%,100%{transform:scaleY(.05)}20%,45%{transform:scaleY(1)}52%{transform:scaleY(.05)}60%,82%{transform:scaleY(1)}}
+.claims span{display:inline-block;margin:5px 6px;padding:8px 2px 4px;border:4px dashed #7b93ad;border-radius:24px;text-align:center;vertical-align:top;line-height:1.15}
+.orange .claims span{border-color:#a3430f}
+.claims .says{border:4px solid #0b1b33;background:#fff}
+.claims svg{display:block;margin:0 auto}
+.claims small,.ends small{display:block;height:28px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px;font-size:21px;font-weight:bold}
+.claims b{display:block;font-family:Lalezar,'Arial Black',sans-serif;font-weight:normal;height:36px;overflow:hidden;white-space:nowrap}
+.claims .busy{opacity:.55}
+.claims .done{background:#fff;border:4px solid #0b1b33}
+.outside span{display:inline-block;position:relative}
+.outside span>svg{display:inline-block}
+.card{position:absolute;right:0;bottom:-10px;padding:7px;border:5px solid #0b1b33;border-radius:22px;background:#fff;transition:transform .35s}
+.card svg{display:block}
+.card.shut{-webkit-transform:scaleX(0);transform:scaleX(0)}
+.ends span{display:inline-block;margin:0 4px;padding:8px 2px 2px;border:4px solid #0b1b33;border-radius:22px;background:#fff;color:#0b1b33;text-align:center;vertical-align:top;line-height:1.15}
+.ends .won{background:#ffe28a}
+.ends svg{display:block;margin:0 auto}
+.ends b{display:block;height:32px;color:#1d6b35;font:normal 28px/32px Lalezar,sans-serif}
+.rug strong{display:inline-block;margin:0 14px;vertical-align:middle;font-size:24px}
+.rug span{display:inline-block;margin:0 12px;vertical-align:middle}
+.rug svg{display:inline-block;vertical-align:middle;background:#fff;border-radius:50%}
+.rug small{display:inline-block;margin:0 6px;vertical-align:middle;font-size:20px;font-weight:bold}

@@ -7,6 +7,7 @@ import { penScreens } from './pen.js';
 import { exceptScreens } from './except.js';
 import { buzzScreens } from './buzz.js';
 import { dareScreens } from './dares.js';
+import { nightScreens } from './dhib.js';
 import { soireeScreens } from './soiree.js';
 import { qrcode } from './vendor/qrcode.mjs';
 
@@ -472,7 +473,7 @@ const PEN_GAMES = ['jadda', 'nas', 'chkoun', 'kethba'];
 const BUZZ_GAMES = ['mokh', 'chanchina'];
 const DARE_GAMES = ['ini', 'ghamza', 'nokta', 'helwa'];
 /** The games where each player has a turn against the clock. */
-const clockGame = (key) => !['mouja', 'serr', ...PEN_GAMES, ...BUZZ_GAMES, ...DARE_GAMES].includes(key);
+const clockGame = (key) => !['mouja', 'serr', 'dhib', ...PEN_GAMES, ...BUZZ_GAMES, ...DARE_GAMES].includes(key);
 
 /** How the options of a game are called. */
 const optionName = (game, k) => {
@@ -510,7 +511,7 @@ function settingsBox() {
     update() {
       const s = S.settings;
       box.say((clockGame(S.pick) ? [s.words ? t('wordsIs', { n: s.words }) : t('turnsIs', { n: s.rounds }), t('secondsIs', { n: s.seconds })]
-        : [s.rounds && t('roundsIs', { n: s.rounds }), s.questions && t('questionsIs', { n: s.questions }), s.turns && t('turnsIs', { n: s.turns }), s.heist && t('heistIs', { n: s.heist }), s.words ? t('wordsIs', { n: s.words }) : s.timer && t(s.timer), s.level === 'friends' && t('friends')]).filter(Boolean).join(' · '));
+        : [s.rounds && t('roundsIs', { n: s.rounds }), s.questions && t('questionsIs', { n: s.questions }), s.turns && t('turnsIs', { n: s.turns }), (s.heist ?? s.talk) && t('heistIs', { n: s.heist ?? s.talk }), s.words ? t('wordsIs', { n: s.words }) : s.timer && t(s.timer), s.level === 'friends' && t('friends')]).filter(Boolean).join(' · '));
       whoseSettings(whose);
       if (paceIs) paceIs.textContent = t(`${s.pace}Is`);
       for (const row of rows) row.set(row.value(s), amHost());
@@ -952,11 +953,15 @@ const dares = dareScreens({
   state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
   send, player, amHost, hostFoot, nextStep, clock, waitList, lateScreen, toast, refresh: () => render(),
 });
+const nights = nightScreens({
+  state: () => S, drafts: () => drafts, left: () => (deadline === null ? null : deadline - Date.now()),
+  send, player, amHost, hostFoot, nextStep, clock, waitList, lateScreen, store, refresh: () => render(),
+});
 const evenings = soireeScreens({
   state: () => S, drafts: () => drafts, send, player, amHost, dialog, watch, hostFoot, nextStep, ranking, rain,
   choice, settingsRows, how: howDialog, store, toast, refresh: () => render(),
 });
-const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...pens.screens, ...secrets.screens, ...buttons.screens, ...dares.screens, ...evenings.screens };
+const SCREENS = { lobby, clue: writeClue, guess, reveal, scores, final, ...turns.screens, ...walls.screens, ...pens.screens, ...secrets.screens, ...buttons.screens, ...dares.screens, ...nights.screens, ...evenings.screens };
 const screenOf = () => (S.teams && turns.teamScreens[S.phase]) || SCREENS[S.phase];
 
 /** What makes a screen a different screen; anything else only refreshes it in place. */
@@ -967,7 +972,7 @@ function screenKey() {
   if (S.phase === 'guess') parts.push(drafts.at, Boolean(S.cards), Boolean(S.yours));
   if (S.phase === 'reveal') parts.push(Boolean(drafts.seen));
   if (S.phase === 'lobby') parts.push(S.mode, S.mode === 'soiree' ? drafts.ownGame : S.pick);
-  parts.push(turns.key(), walls.key(), pens.key(), secrets.key(), buttons.key(), dares.key(), evenings.key());
+  parts.push(turns.key(), walls.key(), pens.key(), secrets.key(), buttons.key(), dares.key(), nights.key(), evenings.key());
   return parts.join(' ');
 }
 
@@ -977,7 +982,7 @@ function paint() {
   const { body } = document;
   const { phase } = screen;
   body.dataset.phase = phase;
-  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : pens.screens[phase] ? pens.ground() : secrets.screens[phase] ? secrets.ground() : buttons.screens[phase] ? buttons.ground() : dares.screens[phase] ? dares.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
+  body.dataset.ground = phase === 'turn' ? turns.ground() : walls.screens[phase] ? walls.ground() : pens.screens[phase] ? pens.ground() : secrets.screens[phase] ? secrets.ground() : buttons.screens[phase] ? buttons.ground() : dares.screens[phase] ? dares.ground() : nights.screens[phase] ? nights.ground() : phase === 'chef' && S.choice ? 'pink' : phase === 'guess' && S.yours ? 'ink' : phase === 'guess' && S.cards && !S.together ? 'white' : GROUNDS[phase];
   document.querySelector('meta[name=theme-color]').content = getComputedStyle(body).backgroundColor;
 }
 

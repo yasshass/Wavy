@@ -28,6 +28,7 @@ export class Table {
     this.hostId = null;
     this.nextId = 1;
     this.tvs = new Map(); // secret id of a TV -> is it connected?
+    this.voices = new Set(); // the TVs that can speak Arabic, and have their sound on
     this.lang = 'ar'; // what the TV is written in
     this.phase = 'lobby'; // lobby, or a phase of the game
     this.step = 0; // grows on every phase change, so late taps are ignored
@@ -374,6 +375,7 @@ export class Table {
       settings: this.rules(this.pick),
       lang: this.lang,
       remaining: this.deadline ? Math.max(0, this.deadline - this.now()) : null,
+      voice: this.voices.size > 0,
       players: [...this.players.values()].filter((p) => !p.left || this.busy?.mentions(p.id)).map((p) => ({
         id: p.id, name: p.name, head: p.head, score: p.score, left: p.left,
         connected: p.connected, playing: p.playing, done: this.isDone(p.id),

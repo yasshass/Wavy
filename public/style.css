@@ -838,4 +838,81 @@ dialog::backdrop{background:#0b1b33b8}
 @media (max-height:720px){.wordcard .longer{font-size:21px}.dare .whose .ask{font-size:21px}.dare .picks{gap:7px}.dare .picks button{min-height:50px;font-size:15.5px;line-height:1.3}.gaze{width:min(100%,38vh)}.pockets.many2 li{width:38px}}
 @media (max-height:600px){.wordcard .longer{font-size:18.5px}.dare .whose .ask{font-size:19px}.dare .picks{gap:5px}.dare .picks button{min-height:42px;padding-block:3px;font-size:14.5px;line-height:1.25}.dare .picks b{width:28px;height:28px;font-size:18px}.gaze{width:min(100%,34vh)}.met .head{width:30px;height:30px}.wide.many button{flex-basis:56px;border-width:2px}.pockets.many2 .head{width:28px;height:28px}.pockets.many2 li{width:32px}}
 @media (max-height:520px){.wordcard.secret{padding:3px 10px 5px}.wordcard .long{font-size:20px}.dare>.tip{font-size:13.5px}.answered .huge{width:42px;height:42px}.answered h1{font-size:27px}.known{gap:5px}.known button{min-height:0;padding-block:2px;font-size:14px}.wide.few .head{width:38px;height:38px}.dare .tally0 .head{width:22px;height:22px}.dare .tally0 b{font-size:18px}}
+/* ---- ليلة الذيب ---- */
+.dhib{gap:11px}
+.narrator{display:flex;align-items:center;gap:9px}
+.narrator .host{flex:none;width:78px;height:78px}
+.narrator p{flex:1;padding:9px 13px;border:var(--edge);border-radius:18px;background:#fff;color:var(--ink);font:400 21px/1.3 var(--display)}
+.voice{text-align:center;color:var(--quiet)}
+.voice .plain{min-height:40px;padding:2px;color:inherit}
+.voice .hint{color:inherit}
+.cast ul,.rolepick{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0;list-style:none}
+.cast .label{margin-bottom:5px;font-size:14px;color:var(--quiet)}
+.cast li{position:relative;width:72px;padding:4px 2px 2px;border:2px solid var(--ink);border-radius:13px;background:#fff;color:var(--ink);text-align:center;line-height:1.1}
+.cast li.pack{background:#ffd3d6}
+.cast li.clown{background:#ffe7a8}
+.cast .sign{width:34px;height:34px;margin:auto;display:block}
+.cast small{display:block;font-size:11.5px;font-weight:600}
+.cast .num{position:absolute;top:-7px;inset-inline-end:-5px;padding:0 6px;border-radius:10px;background:var(--ink);color:#fff;font:400 15px/1.35 var(--display)}
+/* In the night everything stays dark and the same on every phone. */
+.night .narrator p{border-color:#40527a;background:#1a2b50;color:#fff}
+.night .faces{margin:0}
+.night .faces button,.rugs button{border-color:#40527a;background:#1a2b50;color:#fff}
+.night .faces [aria-pressed=true],.rugs [aria-pressed=true]{border-color:#fff;background:#40527a}
+.rugs{display:grid;gap:4px}
+.rugs .label{font-size:14px;color:var(--quiet)}
+.rugs>div{display:flex;justify-content:center;gap:9px}
+.rugs button{width:84px;padding:5px 8px 3px;border:2px solid #40527a;border-radius:13px}
+.rugs .sign{display:block;width:100%;height:38px}
+.task{display:grid;align-content:center;gap:4px;flex:1;min-height:78px;padding:8px 10px;border-radius:16px;background:#1a2b50;text-align:center;font-weight:600;line-height:1.35}
+.claims{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;padding:0;list-style:none}
+.claims li{flex:1 1 86px;max-width:112px;padding:5px 3px 4px;border:2px dashed #7b93ad;border-radius:14px;text-align:center;line-height:1.15}
+.claims .head{width:40px;height:40px;margin:auto;display:block}
+.claims small{display:block;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.claims b{display:block;font:400 16px/1.2 var(--display)}
+.claims .says{border:2px solid var(--ink);background:#fff}
+.claims .me small{text-decoration:underline;text-underline-offset:3px}
+.claims.many li{flex-basis:70px;max-width:82px}
+.claims.many .head{width:32px;height:32px}
+.claims.many b{font-size:14px}
+.dhib .peek.small.open{min-height:92px}
+.dhib .peek.small .inner p{display:block;margin-top:2px;font-size:15px}
+.dhib [aria-pressed=true].main{background:var(--leaf)}
+.rolepick{gap:8px;margin:auto 0}
+.rolepick button{flex:1 1 88px;max-width:112px;padding:8px 3px 5px;border:var(--edge);border-radius:16px;background:#fff;color:var(--ink);line-height:1.15}
+.rolepick .sign{width:46px;height:46px;margin:auto;display:block}
+.rolepick small{font-size:13.5px;font-weight:600}
+.rolepick [aria-pressed=true]{background:var(--sun)}
+.dhib .faces i{display:block;min-height:15px;padding:0 1px;font:400 13px/1.15 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.peace[aria-pressed=true]{background:var(--sun)}
+.dock.two{grid-auto-flow:column;grid-auto-columns:1fr 1fr;gap:8px}
+.dock.two button{padding:5px 6px;font-size:19px;line-height:1.2}
+.dock.two .second{font-size:16px}
+.faces [aria-pressed=true]{box-shadow:0 0 0 3px var(--sun)}
+.outside{flex:0 0 auto}
+.outside .whose span{position:relative}
+.outside .whose .head{width:84px;height:84px}
+.outside .whose .sign{position:absolute;bottom:-8px;inset-inline-end:-16px;width:46px;height:46px;padding:4px;border:var(--edge);border-radius:50%;background:#fff}
+.outside .tip.big{margin:12px 0 0}
+.morning ul,.story ul{display:grid;gap:5px;padding:0;list-style:none}
+.morning .label,.story .label{margin-bottom:5px}
+.morning li{display:flex;align-items:center;gap:8px;padding:4px 9px;border:2px solid var(--ink);border-radius:13px;background:#fff;color:var(--ink);line-height:1.2}
+.morning li.glad{background:#ffe7a8}
+.morning li .head{flex:none;width:34px;height:34px}
+.morning li div{flex:1;text-align:start}
+.morning li b{display:inline-block;max-width:100%;vertical-align:bottom;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.morning li.me b{text-decoration:underline;text-underline-offset:3px}
+.morning li small{display:block;font-size:12.5px}
+.voters{display:flex;flex-wrap:wrap;align-items:center;gap:1px 2px;font-size:12.5px}
+.morning .voters .head{width:20px;height:20px}
+.morning .now{flex:none;display:grid;justify-items:center;width:72px;font-weight:600;text-align:center}
+.morning .now .sign{width:30px;height:30px}
+.morning li .num{flex:none;min-width:30px;font:400 23px/1 var(--display);color:#1d6b35;text-align:end}
+.under{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px;font-weight:600}
+.under span{display:grid;justify-items:center}
+.under .sign{width:30px;height:30px}
+.under small{font-size:12px}
+.story li{padding:5px 11px;border-radius:12px;background:#fff;color:var(--ink);font-size:15.5px;line-height:1.35}
+@media (max-height:620px){.dhib{gap:7px}.narrator .host{width:58px;height:58px}.narrator p{padding:6px 10px;font-size:18px}.dhib .wide{gap:5px}.dhib .wide .head{width:32px;height:32px}.rugs .sign{height:28px}.rugs button{width:70px;padding:3px 6px 1px}.task{min-height:64px;padding:5px 8px;font-size:15px}.cast li{width:69px;border-radius:10px}.cast small{font-size:11px}.cast .sign{width:28px;height:28px}.dhib .peek{min-height:150px}.dhib .peek.small{min-height:54px}}
+@media (max-height:520px){.narrator .host{width:46px;height:46px}.narrator p{font-size:16px}.rugs .label{display:none}.dhib .wide .head{width:27px;height:27px}.dhib .wide small{font-size:11px}.task{min-height:58px;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}.rain{display:none}}

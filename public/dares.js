@@ -1,7 +1,7 @@
 // The phone screens of the four games of dares: the game is in the room, the phone keeps the secrets.
 // What each phone may know was already decided by the server: see games/dare.js and its games.
 import { t, isolate, getLang } from './i18n.js';
-import { h, said, art, headOf, plus, word, lively } from './ui.js';
+import { h, said, art, headOf, held, plus, word, lively } from './ui.js';
 
 const PHASES = {
   ini: ['heads', 'count', 'look', 'zap'],
@@ -142,24 +142,12 @@ export function dareScreens(app) {
 
   // ---------- غمزة ----------
 
-  /** The card shows itself only while a finger stays on it: a neighbour never gets the time to read it. */
   function secretCard(small, onseen) {
     const thief = state().role === 'thief';
     const inside = h('div.inner', art(window.ART.dressed(player(state().you).head, thief ? 'mask' : 0)),
       h('div', h('strong', t(thief ? 'gzThief' : 'gzHonest')), h('p', t(thief ? 'gzThiefTip' : 'gzHonestTip'))));
     const cover = h('div.outer', small ? null : sign('letter'), h('b', t('gzMyCard')), h('span', t('gzHold')));
-    const el = h(`button.peek${small ? '.small' : ''}`, { type: 'button', 'aria-label': `${t('gzMyCard')}: ${t('gzHold')}` }, cover);
-    const show = (on) => (e) => {
-      if (on) { e.preventDefault(); onseen?.(); }
-      el.classList.toggle('open', on);
-      el.replaceChildren(on ? inside : cover);
-    };
-    el.addEventListener('pointerdown', show(true));
-    for (const x of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) el.addEventListener(x, show(false));
-    el.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press opens no menu
-    el.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') show(true)(e); });
-    el.addEventListener('keyup', show(false));
-    return el;
+    return held(`button.peek${small ? '.small' : ''}`, `${t('gzMyCard')}: ${t('gzHold')}`, cover, inside, onseen);
   }
 
   function cards() {

@@ -271,6 +271,7 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
     if (old && old !== ws) { old.table = null; old.close(); }
     ws.table = table;
     table.screens.set(ws.tv, ws);
+    if (ws.voice) table.voices.add(ws.tv); else table.voices.delete(ws.tv);
     broadcast(table);
     return true;
   }
@@ -283,6 +284,7 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
     ws.table = null;
     if (table.screens.get(ws.tv) !== ws) return;
     table.screens.delete(ws.tv);
+    table.voices.delete(ws.tv);
     if (table.tvs.has(ws.tv)) table.tvs.set(ws.tv, false);
     broadcast(table);
   }
@@ -292,7 +294,13 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
   function handle(ws, m) {
     if (m.t === 'ping') return send(ws, { t: 'pong' });
     if (m.t === 'tv') return welcomeTv(ws, m);
-    if (ws.tv) return; // a TV only watches
+    // A TV only watches. It may say that it can read aloud, so that no phone does it at the same time.
+    if (ws.tv) {
+      if (m.t !== 'voice' || ws.voice) return;
+      ws.voice = true;
+      if (ws.table) { ws.table.voices.add(ws.tv); broadcast(ws.table); }
+      return;
+    }
 
     if (['create', 'join', 'resume', 'restore'].includes(m.t)) {
       if (!goodId(m.sid)) return send(ws, { t: 'error', code: 'bad' });

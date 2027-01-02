@@ -75,7 +75,7 @@
   };
 
   // The other games have their own files, with their own words.
-  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.daresOnTv, window.eveningOnTv].forEach(function (more) {
+  [window.turnsOnTv, window.wallOnTv, window.penOnTv, window.exceptOnTv, window.buzzOnTv, window.daresOnTv, window.nightOnTv, window.eveningOnTv].forEach(function (more) {
     for (var k in more.texts) T[k] = more.texts[k];
     for (k in more.says) SAYS[k] = more.says[k];
   });
@@ -176,7 +176,37 @@
     drum('dum');
     setTimeout(function () { drum('tak'); refreshSound(); }, 180);
   }
+  // ---------- the voice of the narrator, when this browser can speak Arabic ----------
+
+  var voices = window.speechSynthesis, arabic = null, told = null;
+  function findVoice() {
+    var all = voices && voices.getVoices ? voices.getVoices() : [];
+    for (var i = 0; i < all.length && !arabic; i++) if (/^ar([-_]|$)/i.test(all[i].lang)) arabic = all[i];
+    tellVoice();
+  }
+  /** The phones have to know that they can keep quiet. */
+  function tellVoice() {
+    if (!arabic || !sounding() || !ws || ws.readyState !== 1 || told === ws) return;
+    told = ws;
+    ws.send('{"t":"voice"}');
+  }
+  function say(key) {
+    if (!arabic || !sounding()) return;
+    var line = new window.SpeechSynthesisUtterance(T[key][0]);
+    line.voice = arabic;
+    line.lang = arabic.lang;
+    line.rate = 0.95;
+    line.pitch = 0.85;
+    voices.cancel();
+    later(700, function () { voices.speak(line); });
+  }
+  if (voices) {
+    findVoice();
+    voices.onvoiceschanged = findVoice;
+  }
+
   function refreshSound() {
+    tellVoice();
     var b = document.getElementById('sound');
     if (b) b.textContent = T[sounding() ? 'soundOn' : 'soundOff'][lang];
   }
@@ -204,6 +234,8 @@
       if (what === 'door') tone(70, 130, 0.9, 0.16, 'sawtooth');
       if (what === 'found') { tone(784, 784, 0.12, 0.25, 'triangle'); tone(1175, 1175, 0.22, 0.25, 'triangle', 0.1); }
       if (what === 'cat') { tone(620, 980, 0.16, 0.2, 'triangle'); tone(980, 480, 0.42, 0.2, 'triangle', 0.16); }
+      if (what === 'howl') { tone(260, 560, 0.5, 0.2, 'triangle'); tone(560, 540, 0.6, 0.2, 'triangle', 0.5); tone(540, 230, 0.9, 0.2, 'triangle', 1.1); }
+      if (what === 'hoot') [0, 0.45].forEach(function (at) { tone(420, 340, 0.3, 0.25, 'sine', at); });
       if (what === 'horn') { tone(311, 294, 0.28, 0.3, 'sawtooth'); tone(311, 233, 0.6, 0.3, 'sawtooth', 0.34); }
       if (what === 'buzz') { tone(740, 740, 0.1, 0.3, 'square'); tone(1109, 1109, 0.4, 0.3, 'square', 0.1); }
       if (what === 'key') tone(1900, 1300, 0.02, 0.07, 'square');
@@ -690,7 +722,7 @@
   }
 
   var tools = {
-    h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum,
+    h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum, say: say,
     show: show, onUpdate: function (update) { view.update = update; }, host: host, label: label, quip: quip, clock: clock, fit: fit,
     here: here, crowd: crowd, marked: function () { return marked(playing()); }, race: race, standings: standings, podium: podium,
     state: function () { return state; },
@@ -699,7 +731,7 @@
   };
   var turns = window.turnsOnTv(tools);
   var evenings = window.eveningOnTv(tools);
-  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, window.exceptOnTv(tools).screens, window.buzzOnTv(tools).screens, window.daresOnTv(tools).screens, evenings.screens].forEach(function (more) {
+  [turns.screens, window.wallOnTv(tools).screens, window.penOnTv(tools).screens, window.exceptOnTv(tools).screens, window.buzzOnTv(tools).screens, window.daresOnTv(tools).screens, window.nightOnTv(tools).screens, evenings.screens].forEach(function (more) {
     for (var name in more) SCREENS[name] = more[name];
   });
 
@@ -767,6 +799,7 @@
     sock.onopen = function () {
       retry = 0;
       sock.send(JSON.stringify({ t: 'tv', id: id }));
+      tellVoice();
     };
     sock.onmessage = function (ev) {
       heard = Date.now();

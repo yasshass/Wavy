@@ -39,6 +39,22 @@ export function art(markup) {
 export const headOf = (p, cls = '') => art(window.ART.head(p.head, cls));
 export const hostArt = (cls = '') => art(window.ART.host(cls));
 
+/** Something that shows itself only while a finger stays on it: a neighbour never gets the time to read it. */
+export function held(spec, label, cover, inside, onseen) {
+  const el = h(spec, { type: 'button', 'aria-label': label }, cover);
+  const show = (on) => (e) => {
+    if (on) { e.preventDefault(); onseen?.(); }
+    el.classList.toggle('open', on);
+    el.replaceChildren(on ? inside : cover);
+  };
+  el.addEventListener('pointerdown', show(true));
+  for (const x of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) el.addEventListener(x, show(false));
+  el.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press opens no menu
+  el.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') show(true)(e); });
+  el.addEventListener('keyup', show(false));
+  return el;
+}
+
 export const plus = (n) => h('bdi.num', { dir: 'ltr' }, n > 0 ? `+${n}` : String(n));
 
 /** A text that exists in both scripts, as { ar, lt }. */

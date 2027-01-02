@@ -185,6 +185,21 @@ test('after a restart the phones bring the table back, the newest copy wins', as
   await a3.until((m) => m.phase === 'clue');
 });
 
+test('a TV that can read aloud says so, and the phones keep quiet as long as it is there', async () => {
+  const [tv, a] = [await new Tv(7).open(), await new Phone(71).open()];
+  a.send({ t: 'create' });
+  await a.until((m) => m.t === 'state');
+  a.send({ t: 'voice' }); // a phone is not a TV
+  a.send({ t: 'link', code: (await tv.until((m) => m.t === 'wait')).code });
+  await a.until((m) => m.tv === true);
+  assert.equal(a.state.voice, false);
+  tv.ws.send(JSON.stringify({ t: 'voice' }));
+  await a.until((m) => m.voice === true);
+  tv.ws.terminate();
+  await a.until(() => a.state.voice === false);
+  a.ws.terminate();
+});
+
 test('in the games of the big button, everything comes to the phones on time', async () => {
   // This server never looks at its tables by itself: only their alarms can wake it.
   const own = createGameServer({ tickMs: 3600_000, gatherMs: 300, seal: createSeal('test key') });

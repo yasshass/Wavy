@@ -1,5 +1,5 @@
-// من 1 لـ10: the secret is a number. The seeker asks each of the others for something ("a Tunisian
-// dish"), and they answer with one that is worth that many points out of ten, to their taste.
+// من 1 لـ10: the secret is a number. Each of the others gets something that can be measured ("an
+// animal: how scary is it?") and writes one that is worth that much, to their taste.
 import { Hints, same } from './except.js';
 import { plain } from '../public/plain.js';
 import { clean } from '../text.js';
@@ -14,6 +14,11 @@ export class Ashra extends Hints {
   static cards = TOPICS;
 
   static max = 30;
+
+  /** It takes a while to find something that is worth exactly 4. */
+  static options = { rounds: { value: 1, from: [1, 2, 3] }, seconds: { value: 180, from: [120, 180, 240] } };
+
+  static lengths = [1, 2, 3].flatMap((rounds) => [120, 180, 240].map((seconds) => ({ rounds, seconds })));
 
   static gap({ rounds }, players) { return 1.42 * (players / 4) ** 0.33 * rounds ** 0.32; }
 

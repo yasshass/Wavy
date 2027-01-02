@@ -60,7 +60,7 @@ export class Dhib extends Dare {
 
   static options = {
     rounds: { value: 2, from: [1, 2, 3, 5] },
-    talk: { value: 3, from: [2, 3, 5] }, // minutes
+    talk: { value: 3, from: [2, 3, 4, 5, 6] }, // minutes
     timer: { value: 'slow', from: ['slow', 'fast'] },
     cast: { value: JOIN, from: JOIN, many: true },
   };

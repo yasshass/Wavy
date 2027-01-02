@@ -31,7 +31,7 @@ export function exceptScreens(app) {
   }
 
   const box = (id, more) => h('input', { id, name: id, autocomplete: 'off', dir: 'auto', enterkeyhint: 'send', ...more });
-  const triesLeft = () => h('p.hint', t(state().tries ? 'lastTry' : 'twoTries'));
+  const triesLeft = () => h('p.hint', t({ 1: 'lastTry', 2: 'twoTries' }[state().more] ?? 'threeTries'));
 
   /** Giving up takes two taps. */
   function giveUp() {
@@ -164,7 +164,7 @@ export function exceptScreens(app) {
     };
     return {
       el: [head, news.el,
-        number ? h('div.topic', h('p.tip', t('ashraTip', { n: s.secret })), said('h1.ask.near', word(s.ask))) : h('p.tip', t('akiTip')),
+        number ? h('div.topic', said('h1.ask.near', word(s.ask)), h('p.tip', t('ashraTip', { n: s.secret }))) : h('p.tip', t('akiTip')),
         h('form.dock', { onsubmit: (e) => { e.preventDefault(); go(); } }, no.el, input, ok,
           number && s.canSwap ? h('button.plain.slim', { type: 'button', onclick: () => { d.hint = ''; play({ do: 'swap' }); } }, t('swapAsk')) : null),
         list.el, quiet],
@@ -184,8 +184,8 @@ export function exceptScreens(app) {
     const d = drafts();
     if (s.judging) {
       return {
-        el: [h('div.stage.idle', headOf(player(s.you), 'huge'), h('h1.ask', t('sayIt')), h('p.tip', t('sayTip'))),
-          h('div.dock.stick', h('button.second', { type: 'button', onclick: () => play({ do: 'lower' }) }, t('lower')))],
+        el: [h('div.stage.idle', headOf(player(s.you), 'huge'), h('h1.ask', t(s.last ? 'lastSay' : 'sayIt')), h('p.tip', t(s.last ? 'lastSayTip' : 'sayTip'))),
+          h('div.dock.stick', s.last ? giveUp() : h('button.second', { type: 'button', onclick: () => play({ do: 'lower' }) }, t('lower')))],
       };
     }
     const people = helpers();
@@ -195,21 +195,11 @@ export function exceptScreens(app) {
     const ask = h('div.suggest', h('p', who ? headOf(who) : null, said('span', t('askWho', { name: who?.name ?? '' }))),
       h('strong', word(s.asks[d.q % s.asks.length])),
       h('button.second.small', { type: 'button', onclick: () => { d.q++; refresh(); } }, t('otherAsk')));
-    if (!s.choices) {
-      return {
-        el: [h('p.by', t(s.tv ? 'backToTv' : 'sistamSeek')), ask, h('p.hint', t('askAny')), slips.el,
-          h('div.dock.stick', h('button.main', { type: 'button', onclick: () => play({ do: 'raise' }) }, t('raise')),
-            h('button.plain.slim', { type: 'button', onclick: () => play({ do: 'show' }) }, t('showFour')))],
-        updates: [slips],
-      };
-    }
-    const go = () => { if (d.w !== undefined) play({ do: 'pick', w: d.w }); };
-    d.flush = go;
-    const buttons = s.choices.map((x, w) => h(`button.n${w}`, { type: 'button', onclick: () => { d.w = w; paint(); } }, h('b', String(w + 1)), said('span', word(x))));
-    const ok = h('button.main', { type: 'button', onclick: go }, t('itIs'));
-    const paint = () => { buttons.forEach((b, w) => b.setAttribute('aria-pressed', String(d.w === w))); ok.disabled = d.w === undefined; };
-    paint();
-    return { el: [h('p.tip', t('pickFour')), h('div.picks', buttons), ask, slips.el, h('div.dock.stick', ok, giveUp())], updates: [slips] };
+    return {
+      el: [h('p.by', t(s.tv ? 'backToTv' : 'sistamSeek')), missed(), ask, h('p.hint', t('askAny')), slips.el,
+        h('div.dock.stick', triesLeft(), h('button.main', { type: 'button', onclick: () => play({ do: 'raise' }) }, t('raise')), giveUp())],
+      updates: [slips],
+    };
   }
 
   /** The others answer out loud, and tap on whoever forgets the rule. */
@@ -219,7 +209,7 @@ export function exceptScreens(app) {
       s.secret.ex ? h('p.example', t('ruleEx'), ' ', said('b', word(s.secret.ex))) : null);
     if (s.judging) {
       return {
-        el: [rule, h('div.stage.idle', headOf(player(s.seeker), 'huge'), h('h1.ask', t('judgeAsk')), h('p.tip', t('judgeTip'))),
+        el: [rule, h('div.stage.idle', headOf(player(s.seeker), 'huge'), h('h1.ask', t('judgeAsk')), h('p.tip', t(s.last ? 'judgeLast' : 'judgeTip'))),
           h('div.dock.stick', h('button.main', { type: 'button', onclick: () => play({ do: 'judge', ok: true }) }, t('itIs')),
             h('button.second', { type: 'button', onclick: () => play({ do: 'judge', ok: false }) }, t('judgeNo')))],
       };
@@ -232,7 +222,7 @@ export function exceptScreens(app) {
     const count = { update: () => { for (const f of faces) { f.n.textContent = state().slips[f.id] ?? ''; f.n.hidden = !state().slips[f.id]; } } };
     count.update();
     return {
-      el: [rule, h('p.tip', t(s.choosing ? 'choosing' : 'followTip')), slips.el,
+      el: [rule, h('p.tip', t('followTip')), slips.el,
         h('div.dock', h('p.label', t('whoSlipped')), h('div.faces.slips', faces.map((f) => f.el))), said('p.tip', t('dontTell', { name: nameOf(s.seeker) }))],
       updates: [slips, count],
     };
@@ -284,7 +274,7 @@ export function exceptScreens(app) {
       const mates = helpers().map((p) => [p.id, p.name, p.head]);
       const parts = s.phase === 'back' ? [s.seeker, s.host, s.toGo]
         : s.phase === 'caught' ? [s.found, s.crown, s.gains, s.hints, s.host, mates]
-          : [s.role, s.judging, s.choosing, s.role === 'seeker' ? [s.tries, d.q] : [s.ask, s.canSwap, s.hints?.filter((x) => x.by === s.you).length, s.hints && s.hints.filter((x) => x.by === s.you).length < s.may],
+          : [s.role, s.judging, s.last, s.role === 'seeker' ? [s.tries, d.q] : [s.ask, s.canSwap, s.hints?.filter((x) => x.by === s.you).length, s.hints && s.hints.filter((x) => x.by === s.you).length < s.may],
             s.pick === 'sistam' && mates];
       return JSON.stringify([s.pick, s.tv, getLang(), parts]);
     },

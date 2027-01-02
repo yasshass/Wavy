@@ -84,8 +84,10 @@ export class Game {
     return [...ours, ...first];
   }
 
+  /** A table saved before an update can hold a number that the list no longer has. */
   read(card) {
-    return typeof card === 'number' ? this.constructor.cards[card] : card;
+    const { cards } = this.constructor;
+    return typeof card === 'number' ? cards[card % cards.length] : card;
   }
 
   draw() {

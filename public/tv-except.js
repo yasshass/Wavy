@@ -15,7 +15,7 @@
     x_back: ['ضهرك للتلفزة يا {a}!', 'Dhahrek lettalvza ya {a}!'],
     x_soon: ['كي المفتّش يضغط «حاضر»، السرّ يطلع هوني', 'Ki el mofattech yenzel «7adher», esserr yatla3 houni'],
     x_doAki: ['حاجة عندكم الكل. كل واحد يوصف متاعو هو، بكلمة.', '7aja 3andkom elkoll. Kol wa7ed yousef mta3ou houwa, b kelma.'],
-    x_doAshra: ['رقم من 1 لـ10. كل واحد يلوّج على حاجة تستاهلو.', 'Ra9m men 1 l 10. Kol wa7ed ylawwej 3la 7aja testehlou.'],
+    x_doAshra: ['رقم من 1 (شويّة) لـ10 (برشا برشا). كل واحد يلوّج على جواب يستاهلو.', 'Ra9m men 1 (chwaya) l 10 (barcha barcha). Kol wa7ed ylawwej 3la jaweb yestehlou.'],
     x_doSistam: ['قاعدة سرّية. المفتّش يسأل، وإنتوما تتبعوها في كل جواب.', '9a3da serriya. El mofattech yes2el, w entouma tetb3ouha fi kol jaweb.'],
     x_left: ['مازالو {a} ما كتبوش', 'Mazelou {a} ma ktbouch'],
     x_all: ['الكل كتبو. توّا بالسكات!', 'El kol ktbou. Tawa bessket!'],
@@ -31,7 +31,9 @@
     x_hush: ['سكوت! الكلمة عند {a}', 'Skout! El kelma 3and {a}'],
     x_judge: ['البقية يحكمو في تلفوناتهم: هي ولّا لا؟', 'El be9ya yo7kmou fi talifounethom: hiya walla la?'],
     x_follow: ['جاوبو بالصوت العالي، وديما بالقاعدة!', 'Jawbou bessout el 3ali, w dima bel 9a3da!'],
-    x_four: ['المفتّش يختار من 4. كمّلو بنفس القاعدة!', 'El mofattech ye5tar men 4. Kammlou b nafs el 9a3da!'],
+    x_go: ['كمّلو بنفس القاعدة!', 'Kammlou b nafs el 9a3da!'],
+    x_lastSay: ['وفى الوقت! آخر فرصة عند {a}', 'Wfa el wa9t! E5er forsa 3and {a}'],
+    x_three: ['{a}: 3 محاولات', '{a}: 3 mo7awlet'],
     x_ask: ['«شنوّة كليت اليوم؟»', '«Chnowwa klit lyoum?»'],
     x_bravo: ['برافو {a}!', 'Bravo {a}!'],
     x_close: ['قريب برشا يا {a}!', '9rib barcha ya {a}!'],
@@ -194,7 +196,7 @@
       later(2600, function () { if (el.parentNode) el.parentNode.removeChild(el); });
     }
 
-    function tries() { return t(s().tries ? 'x_one' : 'x_two', { a: said(seeker().name) }); }
+    function tries() { return t({ 1: 'x_one', 2: 'x_two' }[s().more] || 'x_three', { a: said(seeker().name) }); }
 
     function missed() {
       var last = s().guesses[s().guesses.length - 1];
@@ -244,7 +246,7 @@
     function ruling(again) {
       var people = helpers();
       var ids = JSON.stringify(people.map(function (p) { return p.id; }));
-      var moment = function () { return [s().judging, s().choosing].join(); };
+      var moment = function () { return [s().judging, s().last].join(); };
       var before = moment();
       var tried = s().tries;
       var heard = s().slip ? s().slip.n : 0;
@@ -263,14 +265,14 @@
       };
       var title = h('h1.big.at.mid', { left: 130, top: 22, width: 900 }, t('x_back', { a: said(seeker().name) }));
       var foot = h('p.at.mid', { left: 20, top: 654, width: 490 }, h('span.chip.gold', null, tries()));
-      var tip = h('p.at.mid', { left: 780, top: 640, width: 470, fontSize: 28 }, h('strong', null, t(s().choosing ? 'x_four' : 'x_follow')));
+      var tip = h('p.at.mid', { left: 780, top: 640, width: 470, fontSize: 28 }, h('strong', null, t(s().tries ? 'x_go' : 'x_follow')));
       var hush = s().judging && h('div.at.mid.hush', { left: 0, top: 402, width: 1280, height: 318 },
-        h('p.big', null, t('x_hush', { a: said(seeker().name) })), h('p', { fontSize: 32 }, t('x_judge')));
+        h('p.big', null, t(s().last ? 'x_lastSay' : 'x_hush', { a: said(seeker().name) })), h('p', { fontSize: 32 }, t('x_judge')));
       tv.show(s().judging ? 'deep' : 'orange', function () {
         if (JSON.stringify(helpers().map(function (p) { return p.id; })) !== ids || moment() !== before) {
           var wrong = s().tries > tried;
           ruling(true);
-          if (wrong) band(t('x_notRule'), t('x_four'), 'cat');
+          if (wrong) band(t('x_notRule'), t('x_go'), 'cat');
           return;
         }
         people.forEach(function (p, i) {

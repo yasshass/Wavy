@@ -55,8 +55,8 @@ test('the cards of these games are complete in both scripts, and never twice the
   }
   SYSTEMS.forEach((c) => check(c.ex));
   QUESTIONS.forEach(check);
-  assert.ok(THINGS.length >= 110 && TOPICS.length >= 120 && SYSTEMS.length >= 60 && QUESTIONS.length >= 40);
-  assert.ok(SYSTEMS.filter((c) => c.crowd).length < 6);
+  assert.ok(THINGS.length >= 110 && TOPICS.length >= 110 && SYSTEMS.length >= 90 && QUESTIONS.length >= 40);
+  assert.ok(SYSTEMS.filter((c) => c.crowd).length < 12);
   // The same spelling never means two things.
   const names = THINGS.flatMap((c) => [...new Set(c.also.map(plain))]);
   assert.deepEqual(names.filter((x, i) => names.indexOf(x) !== i), []);
@@ -231,15 +231,14 @@ test('ashra: each has something to find for the number, and the seeker looks for
   }
 });
 
-test('sistam: the others judge the first try, then there are four to choose from', () => {
-  const { room } = begin('sistam', 5, { seconds: 150 });
+test('sistam: the seeker says the rule out loud, and never gets a list to choose from', () => {
+  const { room } = begin('sistam', 5, { seconds: 180 }, { tv: true });
   go(room);
   const { game } = room;
   const { seeker } = game;
   const [a, b, c, d] = helpers(room);
   assert.ok(room.view(a).secret.ar && room.view(a).secret.ex.ar);
   assert.equal(room.view(seeker).asks.length, 12);
-  assert.equal(room.view(seeker).choices, null);
   play(room, b, { do: 'slip', id: a });
   play(room, c, { do: 'slip', id: a });
   assert.deepEqual(game.slips, { [a]: 1 }, 'two people saw the same mistake');
@@ -259,57 +258,79 @@ test('sistam: the others judge the first try, then there are four to choose from
   assert.equal(room.tick(), false);
   play(room, seeker, { do: 'lower' });
   assert.equal(room.deadline - clock, left, 'and goes on from there');
+  for (const more of [2, 1]) {
+    play(room, seeker, { do: 'raise' });
+    play(room, seeker, { do: 'judge', ok: true });
+    assert.equal(room.phase, 'hunt', 'nobody judges themselves');
+    play(room, b, { do: 'judge', ok: false });
+    assert.deepEqual([room.phase, room.view(seeker).more, room.view(seeker).judging, room.deadline - clock], ['hunt', more, false, left]);
+    assert.ok(!knows(room.view(seeker), room) && !('choices' in room.view(seeker)), 'still no help');
+  }
+  for (const m of [{ do: 'show' }, { do: 'pick', w: 0 }, { do: 'guess', text: 'x' }]) play(room, seeker, m);
+  assert.deepEqual([room.phase, game.tries], ['hunt', 2]);
   play(room, seeker, { do: 'raise' });
-  play(room, seeker, { do: 'judge', ok: true });
-  assert.equal(room.phase, 'hunt', 'nobody judges themselves');
-  play(room, b, { do: 'judge', ok: false });
-  assert.equal(game.tries, 1);
-  const { choices } = room.view(seeker);
-  assert.equal(new Set(choices.map((x) => x.ar)).size, 4);
-  assert.ok(choices.some((x) => x.ar === game.secret().ar));
-  assert.ok(!('choices' in room.view(a)) && !('choices' in room.tvView()) && room.tvView().choosing);
-  play(room, seeker, { do: 'raise' });
-  assert.equal(room.view(a).judging, false, 'the first way is over');
-  play(room, seeker, { do: 'pick', w: 9 });
-  assert.equal(room.phase, 'hunt');
-  play(room, seeker, { do: 'pick', w: choices.findIndex((x) => x.ar === game.secret().ar) });
+  play(room, b, { do: 'judge', ok: true });
   assert.equal(room.phase, 'caught');
-  assert.deepEqual(game.gains(), { [seeker]: 2, [b]: 1, [c]: 1, [d]: 1 }, 'not for the one who broke the rule');
+  assert.deepEqual(game.gains(), { [seeker]: 1, [b]: 1, [c]: 1, [d]: 1 }, 'not for the one who broke the rule');
 });
 
-test('sistam: right at once, wrong twice, or out of time', () => {
-  const first = begin('sistam', 4).room;
-  go(first);
-  play(first, first.game.seeker, { do: 'raise' });
-  play(first, helpers(first)[0], { do: 'judge', ok: true });
-  assert.equal(first.game.gains()[first.game.seeker], 3);
+test('sistam: right at once, wrong three times, or a last word when the time is up', () => {
+  const points = (wrong, then) => {
+    const { room } = begin('sistam', 4);
+    go(room);
+    for (let i = 0; i <= wrong && room.phase === 'hunt'; i++) {
+      play(room, room.game.seeker, { do: 'raise' });
+      play(room, helpers(room)[0], { do: 'judge', ok: i === wrong && then });
+    }
+    assert.equal(room.phase, 'caught');
+    return room.game.gains()[room.game.seeker] ?? 0;
+  };
+  assert.deepEqual([points(0, true), points(1, true), points(2, true), points(2, false)], [3, 2, 1, 0]);
 
-  const twice = begin('sistam', 4).room;
-  go(twice);
-  const { game } = twice;
-  play(twice, game.seeker, { do: 'show' });
-  assert.equal(game.tries, 1, 'no idea: straight to the choices');
-  play(twice, game.seeker, { do: 'pick', w: game.choices.findIndex((c) => c !== game.card) });
-  assert.deepEqual([twice.phase, game.found, game.gains()], ['caught', false, {}]);
-  assert.ok(twice.view(game.seeker).guesses.at(-1).w.ar, 'everybody reads what was chosen');
-
-  // Nobody runs out of time without a chance to choose.
-  const slow = begin('sistam', 4).room;
-  go(slow);
-  const { step } = slow;
-  assert.equal(timeUp(slow), true);
-  assert.equal(slow.phase, 'hunt');
-  assert.ok(slow.step > step && slow.game.choices && slow.deadline - clock === 30_000);
-  timeUp(slow);
-  assert.equal(slow.phase, 'caught');
-
-  // The host can go on when nobody judges.
+  // Nobody runs out of time without a last word, and there is only one.
+  for (const [ok, gain] of [[true, 3], [false, 0]]) {
+    const { room } = begin('sistam', 4);
+    go(room);
+    const { seeker } = room.game;
+    const { step } = room;
+    assert.equal(timeUp(room), true);
+    assert.ok(room.phase === 'hunt' && room.step > step && room.view(seeker).last && room.view(seeker).judging);
+    assert.equal(room.deadline - clock, 25_000);
+    play(room, seeker, { do: 'lower' });
+    assert.equal(room.view(seeker).judging, true, 'there is no time left to ask');
+    play(room, helpers(room)[1], { do: 'judge', ok });
+    assert.deepEqual([room.phase, room.game.gains()[seeker] ?? 0], ['caught', gain]);
+  }
+  // Nothing to say, or nobody to judge.
+  const quiet = begin('sistam', 4).room;
+  go(quiet);
+  timeUp(quiet);
+  timeUp(quiet);
+  assert.deepEqual([quiet.phase, quiet.game.found], ['caught', false]);
   const asleep = begin('sistam', 4).room;
   go(asleep);
   play(asleep, asleep.game.seeker, { do: 'raise' });
   asleep.skip();
-  assert.equal(asleep.game.stopped, null);
-  assert.ok(asleep.game.choices && asleep.deadline > clock);
+  assert.deepEqual([asleep.game.stopped, asleep.game.tries, asleep.phase], [null, 1, 'hunt']);
+  const tired = begin('sistam', 4).room;
+  go(tired);
+  play(tired, tired.game.seeker, { do: 'give' });
+  assert.equal(tired.phase, 'caught');
+});
+
+test('ashra: every question can be measured, and a table saved with a longer list goes on', () => {
+  for (const { w } of TOPICS) {
+    assert.ok(/: قدّاش .+؟$/.test(w.ar) && /: 9addech .+\?$/.test(w.lt), w.lt);
+    assert.ok(w.ar.length <= 50 && w.lt.length <= 54, w.lt);
+  }
+  const { room, ids } = begin('ashra', 4);
+  go(room);
+  const helper = helpers(room)[0];
+  room.game.asks[helper] = TOPICS.length + 9;
+  room.game.deck.push(TOPICS.length + 3);
+  for (const id of ids) room.view(id);
+  play(room, helper, { do: 'swap' });
+  assert.ok(room.view(helper).ask.ar);
 });
 
 test('a system that needs neighbours stays away from a small table', () => {
@@ -401,8 +422,7 @@ test('the cards of the players come out first, for somebody else', () => {
           break;
         }
         if (game === 'sistam' && author) {
-          play(room, room.game.seeker, { do: 'show' });
-          assert.equal(room.game.choices.length, 4);
+          assert.ok(!knows(room.view(room.game.seeker), room));
           break;
         }
         play(room, room.game.seeker, { do: 'give' });
@@ -463,6 +483,7 @@ test('a restart brings a hunt back, whatever was going on, even with the clock s
       back();
       assert.equal(room.deadline, null);
       play(room, helpers(room)[0], { do: 'judge', ok: false });
+      back();
     } else if (game === 'aki') play(room, room.game.seeker, { do: 'guess', text: 'بلابلا' });
     else play(room, room.game.seeker, { do: 'guess', number: room.game.number === 1 ? 9 : 1 });
     assert.equal(room.game.tries, 1);
@@ -479,12 +500,12 @@ test('a restart brings a hunt back, whatever was going on, even with the clock s
 test('the chef gets more time or less in these games too', () => {
   for (const game of KEYS) {
     assert.deepEqual(GAMES[game].twists, ['barred', 'kar']);
-    const { room, ids } = begin(game, 4, { seconds: 90 });
+    const { room, ids } = begin(game, 4, { seconds: 120 });
     room.evening = { holds: () => false, secondsFor: (id, s) => s + 30, advance() {} };
     const { seeker } = room.game;
     room.game.hunt();
-    assert.equal(room.deadline - clock, 120_000);
-    assert.equal(room.game.common().seconds, 120);
+    assert.equal(room.deadline - clock, 150_000);
+    assert.equal(room.game.common().seconds, 150);
     assert.ok(ids.includes(seeker));
   }
 });

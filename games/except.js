@@ -10,12 +10,13 @@ export { same };
 /** Seconds between two hunts, and how much of the time a hunt really takes: for the estimate only. */
 const OVERHEAD = 35;
 const USED = 0.8;
-/** What finding it is worth, with the first try and with the second. */
-const FOUND = [3, 2];
 const HELPED = 1;
 const CROWN = 1;
 
 export class Except extends Game {
+  /** What finding it is worth, with the first try, the second… There are as many tries. */
+  static found = [3, 2];
+
   static options = {
     rounds: { value: 1, from: [1, 2, 3] },
     seconds: { value: 90, from: [60, 90, 120] },
@@ -106,7 +107,7 @@ export class Except extends Game {
 
   /** The seeker said something wrong. */
   missed() {
-    if (++this.tries >= FOUND.length) this.table.enter('caught'); else this.again();
+    if (++this.tries >= this.constructor.found.length) this.table.enter('caught'); else this.again();
   }
 
   /** After the first mistake, the others can help once more. */
@@ -123,7 +124,8 @@ export class Except extends Game {
     const give = (id, n) => { if (n) out[id] = (out[id] ?? 0) + n; };
     if (this.found) {
       // Found after the last miss was accepted by the others: it counts for the try it was.
-      give(this.seeker, FOUND[Math.max(0, this.guesses.length - 1)] ?? FOUND.at(-1));
+      const { found } = this.constructor;
+      give(this.seeker, found[Math.max(0, this.guesses.length - 1)] ?? found.at(-1));
       for (const id of this.helped()) give(id, HELPED);
     } else give(this.seeker, this.consolation());
     if (this.crown) give(this.crown, CROWN);
@@ -220,7 +222,7 @@ export class Except extends Game {
     const { phase } = this.table;
     const v = { round: this.round, rounds: this.rounds, seeker: this.seeker, seconds: phase === 'hunt' ? this.time : this.settings.seconds };
     if (phase === 'back') v.toGo = this.queue.filter((id) => this.here(id)).length;
-    if (phase === 'hunt' || phase === 'caught') Object.assign(v, { tries: this.tries, guesses: this.guesses }, this.shown());
+    if (phase === 'hunt' || phase === 'caught') Object.assign(v, { tries: this.tries, more: this.constructor.found.length - this.tries, guesses: this.guesses }, this.shown());
     if (phase === 'caught') Object.assign(v, { secret: this.secret(), found: this.found, crown: this.crown, gains: this.gains() });
     if (phase === 'scores' || phase === 'final') v.deltas = this.deltas;
     return v;

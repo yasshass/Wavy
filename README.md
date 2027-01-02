@@ -111,7 +111,7 @@ A game of werewolves in one night, where nobody has to be the narrator and nobod
 
 **Points:** a wolf is outside, or there was none and nobody is outside: 2 for each player of the neighbourhood. The wolves were not found: 3 for each wolf and for their cousin. The clown is outside: 4 for the clown, and nothing for the wolves. Anybody but the wolves and their cousin gets 1 more for voting for a wolf, or for "there is no wolf" when it is true.
 
-The host chooses 1 to 5 nights, 2, 3 or 5 minutes to talk, how fast the night goes, and which characters may come. The table decides how many of them there is room for. If somebody leaves during the night, the cards are dealt again.
+The host chooses 1 to 5 nights, 2 to 6 minutes to talk, how fast the night goes, and which characters may come. The table decides how many of them there is room for. If somebody leaves during the night, the cards are dealt again.
 
 **The voice.** The lines of the narrator are written on every screen. They are also read aloud by one machine: the TV, if its browser can speak Arabic and its sound is on, or else the phone of the host. It is the voice of the machine itself. When there is none, the phone of the host says so, and somebody can read the lines.
 
@@ -128,13 +128,13 @@ In the team games, the last screen also names the players who told and found the
 
 ## Everybody knows except one
 
-In each turn one player is the seeker. A secret appears on every phone but theirs, so nobody has to leave the room. The seeker gets two tries, and then hands a crown, worth 1 point, to whoever helped or made them laugh the most.
+In each turn one player is the seeker. A secret appears on every phone but theirs, so nobody has to leave the room. The seeker gets two tries (three in the last game), and then hands a crown, worth 1 point, to whoever helped or made them laugh the most.
 
 - **أوصف عكي الحاجة.** The secret is something that everybody has: a phone, ears, a front door. Each player describes their own in a word or two, without naming it or repeating somebody else. The seeker types what it is, in either script and in any usual spelling. If the guess was right in the eyes of the others, one of them can accept it.
-- **من 1 لـ10.** The secret is a number. Each player gets a topic of their own (a breakfast, a place to nap) and writes something they would give that mark. The topic can be changed once, and numbers are refused. After a wrong try the seeker is told "more" or "less".
-- **شنوّة السيستام؟** The secret is a rule, such as "answer as if you were whispering". The seeker asks anybody anything, out loud, with questions on the phone for those who lack ideas. The others tap the head of whoever forgets the rule. To answer, the seeker stops the clock and says the rule, and the others judge. After that comes a choice between four rules.
+- **من 1 لـ10.** The secret is a number. Each player gets something to measure ("an animal: how scary is it?", "an excuse: how believable is it?") and writes one that is worth that much, from 1, a little, to 10, very much. The question can be changed once, and numbers are refused. After a wrong try the seeker is told "more" or "less".
+- **شنوّة السيستام؟** The secret is a rule, such as "answer as if you were your neighbour on the right". The seeker asks anybody anything, out loud, with questions on the phone for those who lack ideas. The others tap the head of whoever forgets the rule. To answer, the seeker stops the clock and says the rule, and the others judge. There is no list to choose from: the seeker has three tries, and one last word when the time has run out.
 
-**Points:** 3 for the seeker on the first try and 2 on the second. Each player who gave a word (or never slipped, in the last game) gets 1 when the secret is found. In من 1 لـ10, being off by one at the end is 1 point.
+**Points:** 3 for the seeker on the first try, 2 on the second, and 1 on the third. Each player who gave a word (or never slipped, in the last game) gets 1 when the secret is found. In من 1 لـ10, being off by one at the end is 1 point.
 
 The host chooses the number of turns for each player and the time of a turn. **With a TV**, the secret stands behind the back of the seeker, as big as the screen: the thing with its big eyes, the number on its balcony, or the rule with a counter of mistakes. It appears there only after the seeker has said they have turned around. **Without one**, it is on the phones, and so are the counters.
 

@@ -1,5 +1,5 @@
 // The TV during ليلة الذيب: the medina at night, and the narrator who calls the characters one after
-// the other, aloud when this browser can speak Arabic. It knows who may be in the game, and never who
+// the other, aloud when the sound is on. It knows who may be in the game, and never who
 // is who: that only comes in the morning. Written for Chrome 38 (2014).
 (function () {
   'use strict';
@@ -108,8 +108,8 @@
     function speech(key, box, again) {
       var words = h('p.big', null, t('say_' + key));
       var bubble = h('div.narrator.at', box, words);
-      if (!again) tv.say('say_' + key);
-      return { el: bubble, fit: function () {
+      var aloud = !again && tv.say(key);
+      return { el: bubble, aloud: aloud, fit: function () {
         tv.fit(words, box.size || 58, 26, box.height - 30);
         words.style.marginTop = Math.max(0, Math.round((box.height - 36 - words.offsetHeight) / 2)) + 'px';
       } };
@@ -138,6 +138,8 @@
       tv.fit(title, 62, 32, 90);
       fitNames();
       if (!again) { drum('dum'); later(220, function () { drum('tak'); }); }
+      // So that the narrator never starts late.
+      ['fall', 'day', 'judge', 'caught', 'free', 'wrong', 'peace', 'clown'].concat(kinds()).forEach(function (k) { if (texts['say_' + k]) tv.fetchLine(k); });
     }
 
     /** Somebody is awake behind a window. Nobody can tell who: the TV does not know either. */
@@ -158,7 +160,7 @@
       words.fit();
       fitNames();
       eyes(sky);
-      if (!again) { drum('dum'); later(260, function () { drum('dum'); }); later(520, function () { drum('tak'); }); if (key === 'wolf') later(900, function () { drum('howl'); }); if (key === 'owl') later(900, function () { drum('hoot'); }); }
+      if (!again && !words.aloud) { drum('dum'); later(260, function () { drum('dum'); }); later(520, function () { drum('tak'); }); if (key === 'wolf') later(900, function () { drum('howl'); }); if (key === 'owl') later(900, function () { drum('hoot'); }); }
     }
 
     /** Everybody, and who they say they are. */
@@ -184,7 +186,7 @@
       tv.show('morning', function () { all.update(); hurry.update(); }, [chip(), drummer(112, 62, 140), words.el, all.el, hurry.el, h('div.at.street2.light', { left: 0, top: 582, width: 1280, height: 138 }), cast(592), tv.clock()]);
       words.fit();
       fitNames();
-      if (!again) { drum('dum'); later(300, function () { drum('found'); }); }
+      if (!again && !words.aloud) { drum('dum'); later(300, function () { drum('found'); }); }
     }
 
     function judge(again) {
@@ -192,7 +194,7 @@
       var all = claims(210, 1220);
       tv.show('orange', all.update, [chip(), drummer(112, 56, 140), words.el, all.el, h('p.big.at.mid', { left: 40, top: 560, width: 1200, fontSize: 46 }, t('l_vote')), h('p.at.mid', { left: 140, top: 634, width: 1000, fontSize: 26 }, tv.quip('l_judge')), tv.clock()]);
       words.fit();
-      if (!again) [0, 260, 520].forEach(function (ms) { later(ms, function () { drum('dum'); }); });
+      if (!again && !words.aloud) [0, 260, 520].forEach(function (ms) { later(ms, function () { drum('dum'); }); });
     }
 
     // ---------- the morning after ----------
@@ -221,7 +223,7 @@
       tv.show({ free: 'plum', clown: 'pink', wrong: 'orange' }[e.why] || 'leaf', null, [chip(), drummer(50, 10, 140), words.el, outside, names, row, rug]);
       words.fit();
       tv.fit(names, 46, 24, 92);
-      if (!still) { drum('door'); later(1500, function () { drum(e.why === 'free' ? 'horn' : e.why === 'wrong' ? 'over' : 'yes'); }); }
+      if (!still) { drum('door'); later(words.aloud ? 5600 : 1500, function () { drum(e.why === 'free' ? 'horn' : e.why === 'wrong' ? 'over' : 'yes'); }); }
     }
 
     function dawn(again) {

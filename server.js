@@ -14,8 +14,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff',
-  '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json',
-};
+  '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so codes never spell a word
 const MAX_TABLES = 500;
 const MAX_WAITING_TVS = 500;
@@ -99,6 +98,15 @@ export function createGameServer({ tickMs = 1000, gatherMs = GATHER_MS, seal = c
     if (!file) return res.writeHead(404, { 'Content-Type': 'text/plain' }).end('404');
     if (path.startsWith('/fonts/')) headers['Cache-Control'] = 'public, max-age=31536000, immutable';
     if (req.headers['if-none-match'] === file.etag) return res.writeHead(304, headers).end();
+    // iPhones ask for a sound piece by piece, and play nothing when they get it whole.
+    const piece = file.type.startsWith('audio/') && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+    if (piece) {
+      const size = file.body.length;
+      const [from, to] = [Number(piece[1]), Math.min(size - 1, piece[2] ? Number(piece[2]) : size - 1)];
+      if (from > to) return res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+      res.writeHead(206, { ...headers, 'Content-Type': file.type, ETag: file.etag, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${to}/${size}`, 'Content-Length': to - from + 1 });
+      return res.end(file.body.subarray(from, to + 1));
+    }
     res.writeHead(200, { ...headers, 'Content-Type': file.type, ETag: file.etag });
     res.end(file.body);
   });

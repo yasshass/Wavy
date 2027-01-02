@@ -176,33 +176,45 @@
     drum('dum');
     setTimeout(function () { drum('tak'); refreshSound(); }, 180);
   }
-  // ---------- the voice of the narrator, when this browser can speak Arabic ----------
+  // ---------- the voice of the narrator: a recording for each thing he says ----------
 
-  var voices = window.speechSynthesis, arabic = null, told = null;
-  function findVoice() {
-    var all = voices && voices.getVoices ? voices.getVoices() : [];
-    for (var i = 0; i < all.length && !arabic; i++) if (/^ar([-_]|$)/i.test(all[i].lang)) arabic = all[i];
-    tellVoice();
+  var lines = {}; // name -> its sound, or null when this browser cannot play it
+  var told = null, talking = null;
+  function fetchLine(key, then) {
+    if (lines[key] !== undefined || !audio) { if (then) then(); return; }
+    var ask = new XMLHttpRequest();
+    var end = function (sound) { lines[key] = sound; if (then) then(); };
+    ask.open('GET', '/voice/' + key + '.mp3');
+    ask.responseType = 'arraybuffer';
+    ask.onload = function () {
+      if (ask.status !== 200) { end(null); return; }
+      audio.decodeAudioData(ask.response, end, function () { end(null); });
+    };
+    ask.onerror = function () { if (then) then(); };
+    ask.send();
   }
-  /** The phones have to know that they can keep quiet. */
+  /** The phones have to know that they can keep quiet: only once this browser has managed to read one. */
   function tellVoice() {
-    if (!arabic || !sounding() || !ws || ws.readyState !== 1 || told === ws) return;
-    told = ws;
-    ws.send('{"t":"voice"}');
+    if (!sounding() || !ws || ws.readyState !== 1 || told === ws) return;
+    fetchLine('fall', function () {
+      if (!lines.fall || !ws || ws.readyState !== 1 || told === ws) return;
+      told = ws;
+      ws.send('{"t":"voice"}');
+    });
   }
+  /** True when he is going to be heard: his drum is in the recording. */
   function say(key) {
-    if (!arabic || !sounding()) return;
-    var line = new window.SpeechSynthesisUtterance(T[key][0]);
-    line.voice = arabic;
-    line.lang = arabic.lang;
-    line.rate = 0.95;
-    line.pitch = 0.85;
-    voices.cancel();
-    later(700, function () { voices.speak(line); });
-  }
-  if (voices) {
-    findVoice();
-    voices.onvoiceschanged = findVoice;
+    if (talking) { try { talking.stop(0); } catch (e) { /* already over */ } talking = null; }
+    if (!sounding() || lines[key] === null || !lines.fall) return false;
+    var moment = view && view.key;
+    fetchLine(key, function () {
+      if (!lines[key] || !view || view.key !== moment) return;
+      talking = audio.createBufferSource();
+      talking.buffer = lines[key];
+      talking.connect(audio.destination);
+      talking.start(0);
+    });
+    return true;
   }
 
   function refreshSound() {
@@ -722,7 +734,7 @@
   }
 
   var tools = {
-    h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum, say: say,
+    h: h, add: add, drawn: drawn, said: said, t: t, head: head, person: person, names: names, later: later, drum: drum, say: say, fetchLine: fetchLine,
     show: show, onUpdate: function (update) { view.update = update; }, host: host, label: label, quip: quip, clock: clock, fit: fit,
     here: here, crowd: crowd, marked: function () { return marked(playing()); }, race: race, standings: standings, podium: podium,
     state: function () { return state; },

@@ -823,7 +823,7 @@ export const STRINGS = {
   dbNext: ['ليلة أخرى', 'Lila o5ra'],
   dbVoiceOn: ['صوت بو طبيلة: يخدم', 'Sout Bou Tbila: ye5dem'],
   dbVoiceOff: ['صوت بو طبيلة: ساكت', 'Sout Bou Tbila: saket'],
-  dbNoVoice: ['تلفونك ما فيهش صوت عربي: اقرا كلام بو طبيلة بالعالي.', 'Talifounek ma fihech sout 3arbi: e9ra klem Bou Tbila bel 3ali.'],
+  dbCredit: ['صوت بو طبيلة معمول بالذكاء الاصطناعي، بنموذج {name}', 'Sout Bou Tbila ma3moul bel intelligence artificielle, b modèle {name}'],
 
   // ---- the dares: a secret for a point
   nkAsk: ['سؤالك في السرّ', 'So2lek fesserr'],

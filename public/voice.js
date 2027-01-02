@@ -1,40 +1,28 @@
-// The narrator's voice: the phone reads him aloud, if it knows how to speak Arabic. Nothing is sent
-// anywhere by this page: the voice is the phone's own.
-const speech = window.speechSynthesis;
-let arabic = null;
+// The voice of the narrator: one short recording for each thing he says, in public/voice.
+const player = new Audio();
+player.preload = 'auto';
 
-function look() {
-  arabic = speech?.getVoices().find((v) => /^ar\b|^ar[-_]/i.test(v.lang)) ?? null;
-}
-if (speech) {
-  look();
-  speech.addEventListener?.('voiceschanged', look);
-}
-
-export const canSpeak = () => Boolean(arabic);
-
-/** Phones only speak after a tap: this is called inside one, before the night begins. */
+/** Phones only make a sound that began with a tap: this is called inside one, before the night. */
 export function warmUp() {
-  if (!speech) return;
-  look();
-  speech.speak(new SpeechSynthesisUtterance(' '));
+  player.src = '/voice/silence.mp3';
+  player.play().catch(() => {});
 }
 
-export function speak(text) {
-  if (!arabic) return;
-  const line = new SpeechSynthesisUtterance(text);
-  line.voice = arabic;
-  line.lang = arabic.lang;
-  line.rate = 0.95;
-  line.pitch = 0.85;
-  speech.cancel();
-  speech.speak(line);
+/** So that he does not start late. */
+export function fetchLines(keys) {
+  for (const key of keys) fetch(`/voice/${key}.mp3`).catch(() => {});
 }
 
-export function hush() { speech?.cancel(); }
+export function speak(key) {
+  player.src = `/voice/${key}.mp3`;
+  // After a reload there was no tap yet: he will be heard again from the next one on.
+  player.play().catch(() => document.addEventListener('pointerdown', warmUp, { once: true }));
+}
+
+export function hush() { player.pause(); }
 
 let audio = null;
-/** His drum, for the tables without a TV. */
+/** His drum alone, for a table without a TV that does not want his voice. */
 export function beat() {
   try {
     audio ??= new AudioContext();

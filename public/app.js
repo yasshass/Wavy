@@ -242,6 +242,7 @@ function howDialog() {
   const game = S?.pick ?? 'mouja';
   const d = dialog(h('h2', S ? t(game) : t('how')),
     h('ol', [1, 2, 3, 4, 5].filter((n) => has(`${game}How${n}`)).map((n) => h('li', t(`${game}How${n}`)))),
+    game === 'dhib' ? h('p.hint', t('dbCredit', { name: 'silma-tts-derja (Wala Eddine Ghazouani, CC BY-NC 4.0)' })) : null,
     h('button.main', { type: 'button', onclick: () => d.close() }, t('gotIt')));
 }
 

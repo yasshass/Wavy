@@ -1,11 +1,12 @@
 // The phone screens of ليلة الذيب. In the night every phone shows the same screen and everybody taps:
 // whoever looks around learns nothing. What each phone may know was decided by games/dhib.js.
-import { t, isolate, getLang, STRINGS } from './i18n.js';
+import { t, isolate, getLang, has } from './i18n.js';
 import { h, said, art, headOf, held, plus, lively } from './ui.js';
-import { beat, canSpeak, hush, speak, warmUp } from './voice.js';
+import { beat, fetchLines, hush, speak, warmUp } from './voice.js';
 
 const PHASES = ['deal', 'night', 'day', 'judge', 'dawn'];
 const DOOR_MS = 2600; // before we see who is outside: the TV takes as long
+const ALWAYS = ['fall', 'day', 'judge', 'caught', 'free', 'wrong', 'peace', 'clown']; // what the narrator can say in any game
 const TEAM = { wolf: 'pack', cousin: 'pack', clown: 'clown' };
 
 export function nightScreens(app) {
@@ -35,16 +36,14 @@ export function nightScreens(app) {
     const d = drafts();
     if (!d.told) {
       d.told = true;
-      if (amHost() && !state().tv) beat();
-      if (myVoice() && voiceOn()) setTimeout(() => speak(STRINGS[`say_${key}`][0]), state().tv ? 300 : 900);
+      if (myVoice() && voiceOn()) speak(key); else if (amHost() && !state().tv) beat();
     }
     return h('div.narrator', art(window.ART.drummer()), h('p', t(`say_${key}`)));
   }
 
   function voiceSwitch() {
-    return lively('p.voice', () => [myVoice(), voiceOn(), canSpeak()], () => {
+    return lively('p.voice', () => [myVoice(), voiceOn()], () => {
       if (!myVoice()) return null;
-      if (!canSpeak()) return h('span.hint', t('dbNoVoice'));
       return h('button.plain', {
         type: 'button', 'aria-pressed': String(voiceOn()),
         onclick: () => { store.set('voice', voiceOn() ? 'off' : 'on'); if (!voiceOn()) hush(); refresh(); },
@@ -106,13 +105,14 @@ export function nightScreens(app) {
     if (s.role === 'late') return lateScreen();
     const ok = h('button.main', { type: 'button', disabled: !drafts().looked, onclick: () => {
       tap();
-      if (amHost()) warmUp();
+      warmUp(); // on every phone: the host can change in the middle of a night
       drafts().sent = true;
       play({ do: 'seen' });
       refresh();
     } }, t('gzSeen'));
     const wait = waitList({ skip: () => drafts().sent });
     const voice = voiceSwitch();
+    if (myVoice() && voiceOn() && !drafts().fetched) { drafts().fetched = true; fetchLines(new Set([...ALWAYS, ...s.cast].filter((k) => has(`say_${k}`)))); }
     return {
       el: h('main.play.dhib', clock(), h('p.tip.big', t(s.again ? 'dbAgain' : 'gzCover')),
         myCard(false, () => { drafts().looked = true; ok.disabled = false; }),

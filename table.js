@@ -28,7 +28,7 @@ export class Table {
     this.hostId = null;
     this.nextId = 1;
     this.tvs = new Map(); // secret id of a TV -> is it connected?
-    this.voices = new Set(); // the TVs that can speak Arabic, and have their sound on
+    this.voices = new Set(); // the TVs that can play a recording, and have their sound on
     this.lang = 'ar'; // what the TV is written in
     this.phase = 'lobby'; // lobby, or a phase of the game
     this.step = 0; // grows on every phase change, so late taps are ignored
